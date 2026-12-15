@@ -38,17 +38,21 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
-  // Enable CORS for the frontend origin so browser clients can call the API.
-  // Adjust origin to your production frontend domain(s) as needed.
+  // Always allow production storefront origins; CORS_ORIGIN can add more (comma-separated).
+  const defaultCorsOrigins = [
+    "https://passmartshop.com",
+    "https://www.passmartshop.com",
+    "https://passmartshop.web.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ];
+  const envCorsOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
+    : [];
+  const corsOrigins = [...new Set([...defaultCorsOrigins, ...envCorsOrigins])];
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN
-        ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
-        : [
-            "https://passmartshop.com",
-            "https://www.passmartshop.com",
-            "https://passmartshop.web.app",
-          ],
+      origin: corsOrigins,
       methods: ["GET", "POST", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
       credentials: true,

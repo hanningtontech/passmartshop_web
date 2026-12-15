@@ -16,5 +16,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: CORS_ORIGIN
+        value: "https://passmartshop.com,https://www.passmartshop.com,https://passmartshop.web.app"
       - key: DATABASE_URL
         value: "<SET_IN_RENDER_DASHBOARD>"
