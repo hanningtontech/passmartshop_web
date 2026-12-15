@@ -232,7 +232,10 @@ export default function Checkout() {
           typeof rawVariant === "number"
             ? rawVariant
             : Number.parseInt(String(rawVariant), 10);
-        if (Number.isFinite(n)) variantId = n;
+        // MySQL orderItems.variantId is INT; omit Firestore timestamp-sized ids
+        if (Number.isFinite(n) && n <= 2147483647 && n >= -2147483648) {
+          variantId = n;
+        }
       }
       return {
         productId: Number(item.id) || 0,

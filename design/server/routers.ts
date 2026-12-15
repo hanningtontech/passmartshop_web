@@ -136,15 +136,18 @@ export const appRouter = router({
           items: z.array(
             z.object({
               productId: z.union([z.number(), z.string()]).transform((v) => (typeof v === "string" ? parseInt(v, 10) || 0 : Number(v) || 0)),
-              // Cart/Firestore often send string IDs; coerce numeric strings, drop non-numeric
+              // Cart/Firestore often send string/timestamp IDs. MySQL orderItems.variantId
+              // is INT (±2^31-1); drop values that would overflow (keep name/sku on the line).
               variantId: z
                 .union([z.number(), z.string(), z.null()])
                 .optional()
                 .transform((v) => {
                   if (v == null || v === "") return undefined;
-                  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
-                  const n = Number.parseInt(String(v), 10);
-                  return Number.isFinite(n) ? n : undefined;
+                  const n =
+                    typeof v === "number" ? v : Number.parseInt(String(v), 10);
+                  if (!Number.isFinite(n)) return undefined;
+                  if (n > 2147483647 || n < -2147483648) return undefined;
+                  return n;
                 }),
               variantName: z.string().optional(),
               variantSku: z.string().optional(),

@@ -338,11 +338,24 @@ export async function createOrder(orderData: {
 
   for (const item of orderData.items) {
     const productId = Number(item.productId);
+    const rawVariant = item.variantId == null ? null : Number(item.variantId);
+    // orderItems.variantId is MySQL INT; Firestore variant ids are often ms timestamps
+    const variantId =
+      rawVariant != null &&
+      Number.isFinite(rawVariant) &&
+      rawVariant <= 2147483647 &&
+      rawVariant >= -2147483648
+        ? rawVariant
+        : null;
+    const productName =
+      item.productName.length > 255
+        ? item.productName.slice(0, 252) + "..."
+        : item.productName;
     await db.insert(orderItems).values({
       orderId: Number(orderId),
       productId: Number.isFinite(productId) ? productId : 0,
-      variantId: item.variantId,
-      productName: item.productName,
+      variantId,
+      productName,
       quantity: item.quantity,
       price: item.price.toString(),
     });
