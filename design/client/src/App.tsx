@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { CartProvider } from "./contexts/CartContext";
@@ -23,8 +23,18 @@ import FlashSale from "./pages/FlashSale";
 import Layout from "./components/Layout";
 import Account from "./pages/Account";
 import AnalyticsListener from "./components/AnalyticsListener";
+import AdminGate from "./components/AdminGate";
+import AdminDashboard from "./pages/Admin/Dashboard";
+import AdminCategories from "./pages/Admin/Categories";
+import AdminCategoryForm from "./pages/Admin/CategoryForm";
+import AdminProducts from "./pages/Admin/Products";
+import SimpleProductForm from "./pages/Admin/SimpleProductForm";
+import AdminProductForm from "./pages/Admin/ProductForm";
+import AdminProductTypes from "./pages/Admin/ProductTypes";
+import AdminProductTypeFields from "./pages/Admin/ProductTypeFields";
+import AdminImportExport from "./pages/Admin/ImportExport";
 
-function Router() {
+function StoreRouter() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
@@ -43,9 +53,46 @@ function Router() {
       <Route path={"/refund-policy"} component={RefundPolicy} />
       <Route path={"/shipping-policy"} component={ShippingPolicy} />
       <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function AdminRouter() {
+  return (
+    <AdminGate>
+      <Switch>
+        <Route path="/admin" component={AdminDashboard} />
+        <Route path="/admin/categories" component={AdminCategories} />
+        <Route path="/admin/categories/add" component={AdminCategoryForm} />
+        <Route path="/admin/categories/:id/edit" component={AdminCategoryForm} />
+        <Route path="/admin/products" component={AdminProducts} />
+        <Route path="/admin/products/add" component={SimpleProductForm} />
+        <Route path="/admin/products/:id/edit" component={AdminProductForm} />
+        <Route path="/admin/product-types" component={AdminProductTypes} />
+        <Route
+          path="/admin/product-types/:id/fields"
+          component={AdminProductTypeFields}
+        />
+        <Route path="/admin/import-export" component={AdminImportExport} />
+        <Route component={NotFound} />
+      </Switch>
+    </AdminGate>
+  );
+}
+
+function AppShell() {
+  const [location] = useLocation();
+  const isAdmin = location === "/admin" || location.startsWith("/admin/");
+
+  if (isAdmin) {
+    return <AdminRouter />;
+  }
+
+  return (
+    <Layout>
+      <StoreRouter />
+    </Layout>
   );
 }
 
@@ -59,9 +106,7 @@ function App() {
               <TooltipProvider>
                 <Toaster />
                 <AnalyticsListener />
-                <Layout>
-                  <Router />
-                </Layout>
+                <AppShell />
               </TooltipProvider>
             </AuthProvider>
           </BehaviorProvider>

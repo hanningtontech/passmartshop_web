@@ -20,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { UiProvider } from "@/contexts/UiContext";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, getDocs, limit, query } from "firebase/firestore";
+import { STORE_ADDRESS, STORE_EMAIL, STORE_PHONE } from "@/config/site";
 
 const MAX_TAGS = 20;
 
@@ -39,7 +40,7 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const searchString = useSearch();
   const [productMatch, productParams] = useRoute("/product/:id");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [hideFeatures, setHideFeatures] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
@@ -251,252 +252,195 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Top Utility Bar - hidden when printing (e.g. order confirmation) */}
-      <div
-        className={`bg-gray-900 text-gray-300 text-sm print:hidden transition-opacity duration-300 ${
-          hideFeatures ? "opacity-0 pointer-events-none select-none" : "opacity-100"
-        }`}
-      >
-        <div className="container mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-4">
-            <Link href="/contact">
-              <a className="hover:text-orange-500 transition">Help Center</a>
-            </Link>
-            <Link href="/track-order">
-              <a className="hover:text-orange-500 transition">Track Order</a>
-            </Link>
-          </div>
-          <div className="flex items-center gap-4">
-            <span>Kenya 🇰🇪</span>
+      <div className="sticky top-0 z-50 print:hidden bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
+        {/* Top utility – desktop only, collapses on scroll */}
+        <div
+          className={`hidden sm:block bg-gray-900 text-gray-300 text-xs transition-all duration-300 overflow-hidden ${
+            hideFeatures ? "max-h-0 opacity-0" : "max-h-10 opacity-100"
+          }`}
+        >
+          <div className="container mx-auto px-4 py-1.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-4">
+              <Link href="/contact">
+                <a className="hover:text-orange-400 transition">Help Center</a>
+              </Link>
+              <Link href="/track-order">
+                <a className="hover:text-orange-400 transition">Track Order</a>
+              </Link>
+            </div>
+            <a
+              href={`tel:${STORE_PHONE.replace(/\s/g, "")}`}
+              className="hover:text-orange-400 transition inline-flex items-center gap-1.5"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              {STORE_PHONE}
+            </a>
           </div>
         </div>
-      </div>
 
-      {/* Announcement Bar */}
-      <div
-        className={`bg-orange-500 text-white text-center py-2 text-sm font-medium print:hidden transition-opacity duration-300 ${
-          hideFeatures ? "opacity-0 pointer-events-none select-none" : "opacity-100"
-        }`}
-      >
-        Free delivery in Nairobi & Thika. Countrywide delivery available.
-      </div>
+        {/* Announcement – collapses on scroll */}
+        <div
+          className={`bg-orange-500 text-white text-center text-xs sm:text-sm font-medium transition-all duration-300 overflow-hidden ${
+            hideFeatures ? "max-h-0 opacity-0 py-0" : "max-h-10 opacity-100 py-1.5"
+          }`}
+        >
+          Free delivery in Nairobi &amp; Thika · Countrywide shipping
+        </div>
 
-      {/* Header - scrolls with the page so nav links move out of view when scrolling down */}
-      <header className="w-full bg-white shadow-sm print:hidden">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between gap-4">
-            {/* Left: categories menu button */}
-            <button
-              type="button"
-              onClick={() => setCategoriesOpen(true)}
-              className="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition h-10 w-10 shrink-0"
-              aria-label="Open categories menu"
-            >
-              <Menu className="h-5 w-5 text-gray-700" />
-            </button>
+        {/* Main bar */}
+        <header className="bg-white">
+          <div className="container mx-auto px-4">
+            <div className="flex items-center gap-2 sm:gap-4 h-14 md:h-16">
+              <button
+                type="button"
+                onClick={() => setCategoriesOpen(true)}
+                className="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition h-9 w-9 shrink-0"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5 text-gray-700" />
+              </button>
 
-            {/* Logo */}
-            <Link href="/">
-              <div className="flex items-center gap-2 cursor-pointer">
-                <img
-                  src="/favicon.png"
-                  alt="Passmartshop"
-                  className="w-10 h-10 rounded-lg object-contain bg-white border border-orange-100"
-                />
-                <span className="font-bold text-xl hidden sm:inline">
-                  Passmartshop
-                </span>
-              </div>
-            </Link>
-
-            {/* Search Bar – prominent, ~40% width on desktop */}
-            <form onSubmit={handleSearch} className="hidden md:flex flex-1 min-w-0 max-w-xl">
-              <div className="flex w-full">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    placeholder="Search for products..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              <Link href="/">
+                <a className="flex items-center gap-2 shrink-0 min-w-0">
+                  <img
+                    src="/favicon.png"
+                    alt="Passmartshop"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain bg-white border border-orange-100"
                   />
-                  {searchQuery.trim() && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="absolute inset-y-0 right-2 flex items-center text-gray-400 hover:text-gray-600"
-                      aria-label="Clear search"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+                  <span className="font-bold text-base sm:text-lg text-gray-900 truncate">
+                    Passmartshop
+                  </span>
+                </a>
+              </Link>
+
+              <nav className="hidden lg:flex items-center gap-5 ml-2">
+                {navLinks.map((link) => (
+                  <Link key={link.path} href={link.path}>
+                    <a className="text-sm font-medium text-gray-700 hover:text-orange-600 transition whitespace-nowrap">
+                      {link.label}
+                    </a>
+                  </Link>
+                ))}
+              </nav>
+
+              <form onSubmit={handleSearch} className="hidden md:flex flex-1 min-w-0 max-w-md ml-auto">
+                <div className="flex w-full">
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      placeholder="Search products..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full h-10 px-3 pr-9 text-sm border border-gray-200 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-400"
+                    />
+                    {searchQuery.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute inset-y-0 right-2 flex items-center text-gray-400 hover:text-gray-600"
+                        aria-label="Clear search"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className="h-10 bg-orange-500 text-white px-3 rounded-r-lg hover:bg-orange-600 transition"
+                    aria-label="Search"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
                 </div>
+              </form>
+
+              <div className="flex items-center gap-1 sm:gap-2 ml-auto md:ml-2 shrink-0">
                 <button
-                  type="submit"
-                  className="bg-orange-500 text-white px-4 py-2.5 rounded-r-lg hover:bg-orange-600 transition"
+                  type="button"
+                  className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-50"
+                  aria-label="Search"
+                  onClick={() => setMobileSearchOpen((v) => !v)}
                 >
                   <Search className="h-5 w-5" />
                 </button>
-              </div>
-            </form>
-
-            {/* Right Actions */}
-            <div className="flex items-center gap-4">
-              {/* Account */}
-              <Link href="/account">
-                <Button
-                  variant="outline"
-                  className="hidden sm:inline-flex"
-                >
-                  {user ? "My Account" : "Sign In"}
-                </Button>
-              </Link>
-              {/* Account (mobile icon) */}
-              <Link href="/account">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="inline-flex sm:hidden h-9 w-9 p-0"
-                  aria-label={user ? "My account" : "Sign in"}
-                >
-                  <User className="h-5 w-5" />
-                </Button>
-              </Link>
-              {/* Cart Icon */}
-              <Link href="/cart">
-                <div className="relative cursor-pointer">
-                  <ShoppingCart className="h-6 w-6 text-gray-700 hover:text-orange-500" />
-                  {totalItems > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                      {totalItems}
-                    </span>
-                  )}
-                </div>
-              </Link>
-
-              {/* Mobile Menu Toggle */}
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Search */}
-          <form onSubmit={handleSearch} className="md:hidden mt-4">
-            <div className="flex">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-                {searchQuery.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute inset-y-0 right-2 flex items-center text-gray-400 hover:text-gray-600"
-                    aria-label="Clear search"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-              <button
-                type="submit"
-                className="bg-orange-500 text-white px-4 py-2 rounded-r-lg"
-              >
-                <Search className="h-5 w-5" />
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Navigation Menu – extra bottom padding so tags row doesn’t touch links */}
-        <nav className={`${mobileMenuOpen ? "block" : "hidden"} md:block border-t border-gray-200 md:pb-2`}>
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row md:items-center gap-0 md:gap-8 py-4 md:min-h-[52px] md:pt-4 md:pb-4 md:flex">
-              {navLinks.map((link) => (
-                <Link key={link.path} href={link.path}>
+                <Link href="/account">
                   <a
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block py-2 md:py-4 text-gray-700 hover:text-orange-500 font-medium transition"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-50 hover:text-orange-600"
+                    aria-label={user ? "My account" : "Sign in"}
                   >
-                    {link.label}
+                    <User className="h-5 w-5" />
                   </a>
                 </Link>
-              ))}
+                <Link href="/cart">
+                  <a className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-50 hover:text-orange-600">
+                    <ShoppingCart className="h-5 w-5" />
+                    {totalItems > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center">
+                        {totalItems}
+                      </span>
+                    )}
+                  </a>
+                </Link>
+              </div>
             </div>
-          </div>
-        </nav>
 
-        {/* Tag chips – thin divider line above, gap below nav */}
-        {(tagsLoading || displayTags.length > 0) && (
-          <div
-            className={`container mx-auto px-4 pb-3 border-t border-gray-200 transition-opacity duration-300 ${
-              hideFeatures ? "opacity-0 pointer-events-none select-none" : "opacity-100"
-            }`}
-            style={{ paddingTop: "20px" }}
-          >
-            <div
-              ref={tagsAutoScrollRef}
-              className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide"
-              style={{ minHeight: "32px" }}
-              onMouseEnter={() => {
-                tagsAutoPausedRef.current = true;
-              }}
-              onMouseLeave={() => {
-                tagsAutoPausedRef.current = false;
-              }}
-              onPointerDown={() => {
-                tagsAutoPausedRef.current = true;
-              }}
-              onPointerUp={() => {
-                tagsAutoPausedRef.current = false;
-              }}
-              onTouchStart={() => {
-                tagsAutoPausedRef.current = true;
-              }}
-              onTouchEnd={() => {
-                tagsAutoPausedRef.current = false;
-              }}
-            >
-              {tagsLoading ? (
-                <span className="flex-shrink-0 text-sm text-gray-500">Loading tags…</span>
-              ) : (
-                displayTags.map((tag) => (
-                  <Link key={tag} href={`/shop?search=${encodeURIComponent(tag)}`}>
-                    <a
-                      className="flex-shrink-0 whitespace-nowrap rounded-full border border-gray-300 bg-white text-gray-800 text-sm px-3 py-1.5 hover:border-orange-500 hover:text-orange-600 transition"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      {tag}
-                    </a>
-                  </Link>
-                ))
-              )}
-            </div>
+            {mobileSearchOpen && (
+              <form onSubmit={(e) => { handleSearch(e); setMobileSearchOpen(false); }} className="md:hidden pb-3">
+                <div className="flex">
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Search products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="flex-1 h-10 px-3 text-sm border border-gray-200 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                  />
+                  <button type="submit" className="h-10 bg-orange-500 text-white px-4 rounded-r-lg">
+                    <Search className="h-4 w-4" />
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
-        )}
+        </header>
 
-        {/* Flash sale strip – compact cards, dismissible, just below tags */}
+        {/* Tags + flash – collapse on scroll to keep sticky chrome slim */}
         <div
-          className={`transition-opacity duration-300 ${
-            hideFeatures ? "opacity-0 pointer-events-none select-none" : "opacity-100"
+          className={`transition-all duration-300 overflow-hidden bg-white ${
+            hideFeatures ? "max-h-0 opacity-0" : "max-h-40 opacity-100"
           }`}
         >
+          {(tagsLoading || displayTags.length > 0) && (
+            <div className="container mx-auto px-4 py-2 border-t border-gray-100">
+              <div
+                ref={tagsAutoScrollRef}
+                className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide"
+                onMouseEnter={() => { tagsAutoPausedRef.current = true; }}
+                onMouseLeave={() => { tagsAutoPausedRef.current = false; }}
+                onPointerDown={() => { tagsAutoPausedRef.current = true; }}
+                onPointerUp={() => { tagsAutoPausedRef.current = false; }}
+                onTouchStart={() => { tagsAutoPausedRef.current = true; }}
+                onTouchEnd={() => { tagsAutoPausedRef.current = false; }}
+              >
+                {tagsLoading ? (
+                  <span className="flex-shrink-0 text-xs text-gray-500">Loading tags…</span>
+                ) : (
+                  displayTags.map((tag) => (
+                    <Link key={tag} href={`/shop?search=${encodeURIComponent(tag)}`}>
+                      <a
+                        className="flex-shrink-0 whitespace-nowrap rounded-full border border-gray-200 bg-gray-50 text-gray-800 text-xs px-2.5 py-1 hover:border-orange-400 hover:text-orange-600 transition"
+                      >
+                        {tag}
+                      </a>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
           <FlashSaleStrip />
         </div>
-      </header>
+      </div>
 
       {/* Categories drawer */}
       {categoriesOpen && (
@@ -526,6 +470,22 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             <div className="p-4 overflow-y-auto">
+              <div className="lg:hidden mb-4 space-y-1 border-b border-gray-100 pb-3">
+                <p className="px-3 text-xs uppercase tracking-wide text-orange-500 font-semibold mb-1">
+                  Pages
+                </p>
+                {navLinks.map((link) => (
+                  <Link key={link.path} href={link.path}>
+                    <a
+                      className="block px-3 py-2 rounded-lg text-sm font-medium text-gray-800 hover:bg-orange-50 hover:text-orange-700 transition"
+                      onClick={() => setCategoriesOpen(false)}
+                    >
+                      {link.label}
+                    </a>
+                  </Link>
+                ))}
+              </div>
+
               <Link href="/shop">
                 <a
                   className="block px-3 py-2 rounded-lg hover:bg-orange-50 hover:text-orange-700 transition font-semibold"
@@ -697,10 +657,10 @@ export default function Layout({ children }: LayoutProps) {
                   <Phone className="h-5 w-5 text-orange-500 mt-1 flex-shrink-0" />
                   <div>
                     <a
-                      href="tel:0740730781"
+                      href={`tel:${STORE_PHONE}`}
                       className="hover:text-orange-400 transition"
                     >
-                      0740730781
+                      {STORE_PHONE}
                     </a>
                   </div>
                 </div>
@@ -708,17 +668,18 @@ export default function Layout({ children }: LayoutProps) {
                   <Mail className="h-5 w-5 text-orange-500 mt-1 flex-shrink-0" />
                   <div>
                     <a
-                      href="mailto:support@passmartshop.com"
+                      href={`mailto:${STORE_EMAIL}`}
                       className="hover:text-orange-400 transition break-all"
                     >
-                      support@passmartshop.com
+                      {STORE_EMAIL}
                     </a>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <MapPin className="h-5 w-5 text-orange-500 mt-1 flex-shrink-0" />
                   <div>
-                    <p>Countrywide Deliveries</p>
+                    <p>{STORE_ADDRESS.display}</p>
+                    <p className="text-gray-500 mt-1">Countrywide deliveries</p>
                   </div>
                 </div>
               </div>

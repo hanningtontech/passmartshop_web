@@ -54,10 +54,41 @@ export default function Terms() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold mb-3">5. Changes to These Terms</h2>
+            <h2 className="text-2xl font-bold mb-3">5. Shipping &amp; Returns</h2>
+            <p>
+              Delivery timelines and return eligibility are described in our{" "}
+              <a href="/shipping-policy" className="text-orange-600 hover:underline">
+                Shipping Policy
+              </a>{" "}
+              and{" "}
+              <a href="/refund-policy" className="text-orange-600 hover:underline">
+                Refund Policy
+              </a>
+              . By placing an order you agree to those policies as well.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold mb-3">6. Changes to These Terms</h2>
             <p>
               We may update these Terms &amp; Conditions from time to time. Continued use of the
               website after changes means you accept the updated terms.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold mb-3">7. Contact</h2>
+            <p>
+              Questions about these terms: Passmartshop, KG Shopping Mall,
+              Opposite Mwariro Market, Kariokor, Nairobi ·{" "}
+              <a href="mailto:support@passmartshop.com" className="text-orange-600 hover:underline">
+                support@passmartshop.com
+              </a>{" "}
+              ·{" "}
+              <a href="tel:+254740730781" className="text-orange-600 hover:underline">
+                0740730781
+              </a>
+              .
             </p>
           </section>
         </div>

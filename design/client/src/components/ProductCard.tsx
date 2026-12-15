@@ -53,6 +53,7 @@ export default function ProductCard({
   const { addToCart } = useCart();
 
   const isSmall = size === "small";
+  const hasVariants = product.subProducts != null && product.subProducts.length > 0;
 
   const variant = getPrimaryVariant(product);
   const regularPrice = getDisplayPrice(product, variant);
@@ -75,9 +76,13 @@ export default function ProductCard({
   const originalPrice =
     typeof rawOriginal === "number" && !Number.isNaN(rawOriginal)
       ? rawOriginal
-      : product.flashSale ? regularPrice : null;
+      : product.flashSale
+        ? regularPrice
+        : null;
 
-  const discount = originalPrice ? Math.round(((originalPrice - basePrice) / originalPrice) * 100) : 0;
+  const discount = originalPrice
+    ? Math.round(((originalPrice - basePrice) / originalPrice) * 100)
+    : 0;
 
   const cardImageSrc = getThumbnail(product, variant) ?? "";
   const cardImageLow = cardImageSrc ? getLowQualityImageUrl(cardImageSrc) : null;
@@ -85,13 +90,38 @@ export default function ProductCard({
     ? buildSrcSet(cardImageSrc, isSmall ? [160, 240, 320, 400] : [240, 360, 480, 640])
     : undefined;
 
+  const stockLabel = (() => {
+    const sq = product.stockQuantity;
+    const sc = product.stockCount;
+    if (typeof sq === "number" && Number.isFinite(sq) && sq >= 0) return ` (${sq})`;
+    if (sc != null) {
+      const n = parseInt(String(sc), 10);
+      if (!Number.isNaN(n) && n >= 0) return ` (${n})`;
+    }
+    return "";
+  })();
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(
+      {
+        id: product.id,
+        name: product.name,
+        basePrice: String(basePrice),
+        images: product.images || product.imageUrls || [],
+      },
+      1
+    );
+  };
+
   return (
-    <Card className="hover:shadow-sm transition-shadow duration-300 overflow-hidden group min-w-0 flex flex-col pt-0 h-full">
-      <CardContent className="p-0 flex flex-col flex-1 min-h-0 rounded-lg h-full">
-        {/* Image – compact aspect and height */}
+    <Card className="overflow-hidden group min-w-0 flex flex-col pt-0 h-full border border-gray-200 shadow-none hover:border-orange-200 hover:shadow-md transition-all duration-200 bg-white rounded-xl">
+      <CardContent className="p-0 flex flex-col flex-1 min-h-0 h-full">
         <Link href={`/product/${product.id}`} className="block min-w-0 flex-shrink-0">
-          {/* Image holder: pure 4:5, scales with card width on any screen */}
-          <div className={`relative w-full ${isSmall ? "aspect-square" : "aspect-[4/5]"} overflow-hidden bg-gray-100 cursor-pointer`}>
+          <div
+            className={`relative w-full ${isSmall ? "aspect-square" : "aspect-[4/5]"} overflow-hidden bg-gray-50 cursor-pointer`}
+          >
             {cardImageSrc ? (
               <>
                 {!imageLoaded && (
@@ -102,125 +132,112 @@ export default function ProductCard({
                   placeholderSrc={cardImageLow}
                   alt={product.name}
                   loading="lazy"
-                  /* Rough responsive hint: cards are 50vw on small, 33vw on sm, 25vw on lg, 20vw on xl */
                   sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                   srcSet={cardImageSrcSet}
-                  containerClassName="absolute inset-0 group-hover:scale-110 transition-transform duration-300"
-                  className="group-hover:scale-110 transition-transform duration-300"
+                  containerClassName="absolute inset-0 md:group-hover:scale-[1.03] transition-transform duration-300"
+                  className="md:group-hover:scale-[1.03] transition-transform duration-300"
                   onLoad={() => setImageLoaded(true)}
                 />
               </>
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-gray-400 text-xs">
+              <div className="absolute inset-0 flex items-center justify-center bg-gray-100 text-gray-400 text-xs">
                 No image
               </div>
             )}
 
-            {/* Hover quick-add (desktop) – slides up from bottom; when product has variants, link to product page to choose */}
-            {product.inStock && (
-              <div
-                className="absolute bottom-0 left-0 right-0 translate-y-full group-hover:translate-y-0 transition-transform duration-200 hidden md:block bg-white/95 border-t border-gray-100 p-2"
-                onClick={(e) => e.preventDefault()}
-              >
-                {product.subProducts != null && product.subProducts.length > 0 ? (
-                  <Link href={`/product/${product.id}`}>
-                    <a className="block w-full py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold rounded text-center">
-                      Choose variant
-                    </a>
-                  </Link>
-                ) : (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      addToCart(
-                        {
-                          id: product.id,
-                          name: product.name,
-                          basePrice: String(basePrice),
-                          images: product.images || product.imageUrls || [],
-                        },
-                        1
-                      );
-                    }}
-                    className="w-full py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold rounded flex items-center justify-center gap-1"
-                  >
-                    <ShoppingCart className="h-3 w-3" />
-                    Add to Cart
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Top-right badges (discount / featured) */}
-            <div className={`absolute ${isSmall ? "top-1 right-1" : "top-1.5 right-1.5"} flex flex-col gap-0.5 items-end`}>
-              {discount > 0 && (
-                <div className={`bg-red-500 text-white ${isSmall ? "px-1 py-0.5 text-[9px]" : "px-1.5 py-0.5 text-[10px]"} rounded font-semibold leading-tight whitespace-nowrap`}>
-                  {discount}% OFF
-                </div>
+            <div
+              className={`absolute ${isSmall ? "top-1.5 left-1.5" : "top-2 left-2"} flex flex-col gap-1 items-start`}
+            >
+              {product.isNew && (
+                <span className="bg-orange-500 text-white px-1.5 py-0.5 text-[10px] font-semibold rounded leading-tight">
+                  New
+                </span>
               )}
-              {product.featured && (
-                <div className={`bg-amber-500 text-white ${isSmall ? "px-1 py-0.5 text-[9px]" : "px-1.5 py-0.5 text-[10px]"} rounded font-semibold leading-tight whitespace-nowrap`}>
-                  Featured
-                </div>
+              {product.flashSale && (
+                <span className="inline-flex items-center gap-0.5 bg-orange-600 text-white px-1.5 py-0.5 text-[10px] font-semibold rounded leading-tight">
+                  <Flame className="h-3 w-3" />
+                  Sale
+                </span>
               )}
             </div>
 
-            {/* NEW badge – top-left */}
-            {product.isNew && (
-              <div className={`absolute ${isSmall ? "top-1 left-1 px-1 py-0.5 text-[9px]" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[10px]"} bg-green-600 text-white rounded font-semibold leading-tight whitespace-nowrap`}>
-                NEW
-              </div>
-            )}
-
-            {/* Flash sale – bottom-right with flame icon */}
-            {product.flashSale && (
-              <div className={`absolute ${isSmall ? "bottom-1 right-1 px-1 py-0.5" : "bottom-1.5 right-1.5 px-1.5 py-0.5"} flex items-center gap-0.5 bg-orange-600/95 text-white rounded-sm`}>
-                <Flame className="h-3 w-3" />
-              </div>
-            )}
+            <div
+              className={`absolute ${isSmall ? "top-1.5 right-1.5" : "top-2 right-2"} flex flex-col gap-1 items-end`}
+            >
+              {discount > 0 && (
+                <span className="bg-red-500 text-white px-1.5 py-0.5 text-[10px] font-semibold rounded leading-tight whitespace-nowrap">
+                  -{discount}%
+                </span>
+              )}
+              {product.featured && !product.isNew && (
+                <span className="bg-amber-500 text-white px-1.5 py-0.5 text-[10px] font-semibold rounded leading-tight">
+                  Featured
+                </span>
+              )}
+            </div>
           </div>
         </Link>
 
-        {/* Content – compact spacing and fixed height to keep cards consistent */}
         <div
-          className={`${
-            isSmall ? "px-1 pt-1 pb-0.5" : "px-1 pt-1 pb-1.5 sm:px-1.5 sm:pt-1.5 sm:pb-2"
-          } flex flex-col flex-1 min-h-0 ${isSmall ? "h-[80px]" : "h-[100px]"} overflow-hidden`}
+          className={`flex flex-col flex-1 min-h-0 ${
+            isSmall ? "p-2.5 gap-1.5" : "p-3 gap-2"
+          }`}
         >
           <Link href={`/product/${product.id}`} className="min-w-0">
-            <h3 className={`font-semibold ${isSmall ? "text-[12px]" : "text-[13px]"} leading-snug mb-0.5 line-clamp-2 hover:text-orange-500 transition cursor-pointer break-words`}>
+            <h3
+              className={`font-semibold text-gray-900 leading-snug line-clamp-2 hover:text-orange-600 transition break-words ${
+                isSmall ? "text-xs sm:text-sm" : "text-sm"
+              }`}
+            >
               {product.name}
             </h3>
           </Link>
 
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 mb-1 min-w-0">
-            <span className={`${isSmall ? "text-[12px]" : "text-[13px]"} font-bold text-orange-600 whitespace-nowrap`}>
+          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 min-w-0">
+            <span
+              className={`font-bold text-orange-600 whitespace-nowrap ${
+                isSmall ? "text-sm" : "text-base"
+              }`}
+            >
               KSh {formatCurrency(basePrice)}
             </span>
-            {originalPrice && (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-gray-500 line-through whitespace-nowrap`}>
+            {originalPrice != null && originalPrice > basePrice && (
+              <span className="text-xs text-gray-400 line-through whitespace-nowrap">
                 KSh {formatCurrency(originalPrice)}
               </span>
             )}
           </div>
 
-          <div className="mt-auto flex-shrink-0">
-            {product.inStock ? (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-green-600 font-semibold`}>
-                In Stock
-                {(() => {
-                  const sq = product.stockQuantity;
-                  const sc = product.stockCount;
-                  if (typeof sq === "number" && Number.isFinite(sq) && sq >= 0) return ` (${sq})`;
-                  if (sc != null) {
-                    const n = parseInt(String(sc), 10);
-                    if (!Number.isNaN(n) && n >= 0) return ` (${n})`;
-                  }
-                  return "";
-                })()}
-              </span>
+          <p
+            className={`font-medium ${
+              product.inStock ? "text-green-600" : "text-red-600"
+            } ${isSmall ? "text-[11px]" : "text-xs"}`}
+          >
+            {product.inStock ? `In stock${stockLabel}` : "Out of stock"}
+          </p>
+
+          <div className="mt-auto pt-1">
+            {!product.inStock ? (
+              <Link href={`/product/${product.id}`}>
+                <a className="flex w-full items-center justify-center h-9 rounded-lg bg-gray-100 text-gray-600 text-xs font-semibold hover:bg-gray-200 transition">
+                  View details
+                </a>
+              </Link>
+            ) : hasVariants ? (
+              <Link href={`/product/${product.id}`}>
+                <a className="flex w-full items-center justify-center h-9 rounded-lg bg-orange-500 text-white text-xs font-semibold hover:bg-orange-600 transition">
+                  Choose options
+                </a>
+              </Link>
             ) : (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-red-600 font-semibold`}>Out of Stock</span>
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="flex w-full items-center justify-center gap-1.5 h-9 rounded-lg bg-orange-500 text-white text-xs font-semibold hover:bg-orange-600 transition"
+              >
+                <ShoppingCart className="h-3.5 w-3.5" />
+                Add to cart
+              </button>
             )}
           </div>
         </div>

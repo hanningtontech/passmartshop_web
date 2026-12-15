@@ -39,7 +39,8 @@ export async function getDb() {
         queueLimit: 0,
       });
 
-      _db = drizzle(pool);
+      // mysql2 promise Pool vs drizzle's expected Pool typings differ across package versions
+      _db = drizzle(pool as never);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;

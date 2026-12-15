@@ -11,6 +11,8 @@ type ProgressiveImageProps = {
   alt: string;
   className?: string;
   loading?: "lazy" | "eager";
+  /** Hint for LCP images above the fold */
+  fetchPriority?: "high" | "low" | "auto";
   /** Optional native responsive image hints */
   sizes?: string;
   srcSet?: string;
@@ -30,6 +32,7 @@ export function ProgressiveImage({
   alt,
   className = "",
   loading = "lazy",
+  fetchPriority,
   sizes,
   srcSet,
   containerClassName = "",
@@ -86,6 +89,7 @@ export function ProgressiveImage({
           sizes={sizes}
           alt={alt}
           loading={loading}
+          fetchPriority={fetchPriority}
           decoding="async"
           onLoad={handleFullLoad}
           onError={handleError}

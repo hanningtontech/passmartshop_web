@@ -4,10 +4,26 @@ import { ChevronRight, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { INLINE_SHOP_BANNER } from "@/config/promotions";
 import { usePageMeta } from "@/hooks/usePageMeta";
+
+const SORT_OPTIONS = [
+  { value: "rating", label: "Popularity" },
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: Low → High" },
+  { value: "price_desc", label: "Price: High → Low" },
+] as const;
+
+const PRODUCT_GRID =
+  "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4";
 
 export default function Shop() {
   const [location, setLocation] = useLocation();
@@ -290,34 +306,23 @@ export default function Shop() {
                 : "Explore our catalog of home goods and electronics below."}
         </p>
 
-        <div className="flex gap-8">
-          {/* Filters Sidebar */}
-          <div
-            className={`${
-              showFilters ? "block" : "hidden"
-            } md:block w-full md:w-64 flex-shrink-0`}
-          >
-            <div className="bg-white p-6 rounded-lg shadow-sm sticky top-20">
+        <div className="flex gap-6 lg:gap-8">
+          {/* Desktop filters */}
+          <aside className="hidden md:block w-64 flex-shrink-0">
+            <div className="bg-white p-5 rounded-xl border border-gray-200 sticky top-24">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold">Filters</h3>
-                <button
-                  onClick={() => setShowFilters(false)}
-                  className="md:hidden"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <h3 className="text-base font-bold text-gray-900">Filters</h3>
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full mb-6"
+                className="w-full mb-5"
                 onClick={handleResetFilters}
               >
-                Clear All
+                Clear all
               </Button>
 
-              {/* Search */}
-              <div className="mb-6">
+              <div className="mb-5">
                 <label className="block text-sm font-semibold mb-2">Search</label>
                 <div className="relative">
                   <input
@@ -325,7 +330,7 @@ export default function Shop() {
                     placeholder="Search products..."
                     value={filters.search}
                     onChange={(e) => handleFilterChange("search", e.target.value)}
-                    className="w-full px-3 py-2 pr-9 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-3 py-2 pr-9 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40"
                   />
                   {filters.search.trim() && (
                     <button
@@ -340,8 +345,7 @@ export default function Shop() {
                 </div>
               </div>
 
-              {/* Category Filter */}
-              <div className="mb-6">
+              <div className="mb-5">
                 <label className="block text-sm font-semibold mb-2">Category</label>
                 <select
                   value={filters.categoryId || ""}
@@ -351,7 +355,7 @@ export default function Shop() {
                       e.target.value ? e.target.value : undefined
                     )
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40"
                 >
                   <option value="">All Categories</option>
                   {categories.map((cat) => (
@@ -362,12 +366,11 @@ export default function Shop() {
                 </select>
               </div>
 
-              {/* Price Range – only filters when user sets values */}
-              <div className="mb-6">
-                <label className="block text-sm font-semibold mb-2">Price Range (optional)</label>
+              <div className="mb-5">
+                <label className="block text-sm font-semibold mb-2">Price range</label>
                 <div className="space-y-2">
                   <div>
-                    <label className="text-xs text-gray-600">Min Price</label>
+                    <label className="text-xs text-gray-500">Min</label>
                     <input
                       type="number"
                       min={0}
@@ -382,11 +385,11 @@ export default function Shop() {
                           handleFilterChange("minPrice", Number.isNaN(n) ? undefined : n);
                         }
                       }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-600">Max Price</label>
+                    <label className="text-xs text-gray-500">Max</label>
                     <input
                       type="number"
                       min={0}
@@ -401,125 +404,219 @@ export default function Shop() {
                           handleFilterChange("maxPrice", Number.isNaN(n) ? undefined : n);
                         }
                       }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* In Stock / New / On Sale toggles */}
-              <div className="space-y-3 mb-6">
-                <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="text-sm font-medium">In stock only</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={filters.inStockOnly}
-                    onClick={() => handleFilterChange("inStockOnly", !filters.inStockOnly)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
-                      filters.inStockOnly ? "bg-orange-500" : "bg-gray-200"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                        filters.inStockOnly ? "translate-x-5" : "translate-x-1"
+              <div className="space-y-3 mb-5">
+                {(
+                  [
+                    ["inStockOnly", "In stock only"] as const,
+                    ["isNewOnly", "New arrivals only"] as const,
+                    ["onSaleOnly", "On sale only"] as const,
+                  ]
+                ).map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span className="text-sm font-medium text-gray-800">{label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={filters[key]}
+                      onClick={() => handleFilterChange(key, !filters[key])}
+                      className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
+                        filters[key] ? "bg-orange-500" : "bg-gray-200"
                       }`}
-                    />
-                  </button>
-                </label>
-                <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="text-sm font-medium">New arrivals only</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={filters.isNewOnly}
-                    onClick={() => handleFilterChange("isNewOnly", !filters.isNewOnly)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
-                      filters.isNewOnly ? "bg-orange-500" : "bg-gray-200"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                        filters.isNewOnly ? "translate-x-5" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </label>
-                <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="text-sm font-medium">On sale only</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={filters.onSaleOnly}
-                    onClick={() => handleFilterChange("onSaleOnly", !filters.onSaleOnly)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
-                      filters.onSaleOnly ? "bg-orange-500" : "bg-gray-200"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                        filters.onSaleOnly ? "translate-x-5" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </label>
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
+                          filters[key] ? "translate-x-5" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </label>
+                ))}
               </div>
 
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={handleResetFilters}
-              >
-                Reset Filters
+              <Button variant="outline" className="w-full" onClick={handleResetFilters}>
+                Reset filters
               </Button>
             </div>
-          </div>
+          </aside>
 
-          {/* Products Grid */}
-            <div className="flex-1 min-w-0">
-            {/* Sort / Filters bar (mobile minimized to save space) */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-3 md:mb-6">
+          {/* Mobile filter sheet */}
+          <Sheet open={showFilters} onOpenChange={setShowFilters}>
+            <SheetContent side="left" className="w-[88vw] max-w-sm p-0 overflow-y-auto">
+              <SheetHeader className="px-5 pt-5 pb-3 border-b border-gray-100">
+                <SheetTitle>Filters</SheetTitle>
+              </SheetHeader>
+              <div className="p-5 space-y-5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    handleResetFilters();
+                  }}
+                >
+                  Clear all
+                </Button>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Search</label>
+                  <input
+                    type="text"
+                    placeholder="Search products..."
+                    value={filters.search}
+                    onChange={(e) => handleFilterChange("search", e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Category</label>
+                  <select
+                    value={filters.categoryId || ""}
+                    onChange={(e) =>
+                      handleFilterChange(
+                        "categoryId",
+                        e.target.value ? e.target.value : undefined
+                      )
+                    }
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
+                  >
+                    <option value="">All Categories</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-gray-500">Min price</label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Any"
+                      value={filters.minPrice ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        handleFilterChange(
+                          "minPrice",
+                          v === "" ? undefined : parseInt(v, 10) || undefined
+                        );
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500">Max price</label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Any"
+                      value={filters.maxPrice ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        handleFilterChange(
+                          "maxPrice",
+                          v === "" ? undefined : parseInt(v, 10) || undefined
+                        );
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
+                    />
+                  </div>
+                </div>
+                {(
+                  [
+                    ["inStockOnly", "In stock only"] as const,
+                    ["isNewOnly", "New arrivals"] as const,
+                    ["onSaleOnly", "On sale"] as const,
+                  ]
+                ).map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span className="text-sm font-medium">{label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={filters[key]}
+                      onClick={() => handleFilterChange(key, !filters[key])}
+                      className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors ${
+                        filters[key] ? "bg-orange-500" : "bg-gray-200"
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                          filters[key] ? "translate-x-5" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </label>
+                ))}
+                <Button
+                  className="w-full bg-orange-500 hover:bg-orange-600 text-white"
+                  onClick={() => setShowFilters(false)}
+                >
+                  Show results
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-3 mb-4 md:mb-6">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShowFilters(!showFilters)}
+                onClick={() => setShowFilters(true)}
                 className="md:hidden"
               >
                 <Filter className="h-4 w-4 mr-2" />
                 Filters
               </Button>
-              <div className="hidden md:flex flex-wrap gap-1 border-b border-gray-200">
-                {[
-                  { value: "rating", label: "Popularity" },
-                  { value: "newest", label: "Newest" },
-                  { value: "price_asc", label: "Price: Low → High" },
-                  { value: "price_desc", label: "Price: High → Low" },
-                ].map(({ value, label }) => (
-                  <button
-                    key={value}
-                    onClick={() => handleFilterChange("sortBy", value)}
-                    className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition ${
-                      filters.sortBy === value
-                        ? "border-orange-500 text-orange-600"
-                        : "border-transparent text-gray-600 hover:text-orange-600"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide">
+                <span className="text-xs text-gray-500 shrink-0 md:hidden">Sort</span>
+                <select
+                  value={filters.sortBy}
+                  onChange={(e) => handleFilterChange("sortBy", e.target.value)}
+                  className="md:hidden h-9 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800"
+                  aria-label="Sort products"
+                >
+                  {SORT_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <div className="hidden md:flex flex-wrap gap-1 border-b border-gray-200 w-full">
+                  {SORT_OPTIONS.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => handleFilterChange("sortBy", value)}
+                      className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition whitespace-nowrap ${
+                        filters.sortBy === value
+                          ? "border-orange-500 text-orange-600"
+                          : "border-transparent text-gray-600 hover:text-orange-600"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Products Grid with optional inline promo banner after every 8 items */}
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-                {[...Array(6)].map((_, i) => (
-                  <Skeleton key={i} className="h-80 w-full min-w-0 rounded-lg" />
+              <div className={PRODUCT_GRID}>
+                {[...Array(8)].map((_, i) => (
+                  <Skeleton key={i} className="h-80 w-full min-w-0 rounded-xl" />
                 ))}
               </div>
             ) : totalProducts > 0 ? (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className={PRODUCT_GRID}>
                   {paginatedProducts.slice(0, 8).map((product: any) => (
                     <div key={product.id} className="min-w-0">
                       <ProductCard product={product} size="small" />
@@ -530,7 +627,7 @@ export default function Shop() {
                   <div className="my-6">
                     <Link href={INLINE_SHOP_BANNER.ctaLink}>
                       <a
-                        className={`block rounded-lg bg-gradient-to-r ${INLINE_SHOP_BANNER.backgroundColor} p-6 text-white text-center`}
+                        className={`block rounded-xl bg-gradient-to-r ${INLINE_SHOP_BANNER.backgroundColor} p-6 text-white text-center`}
                       >
                         <h3 className="text-xl font-bold mb-1">
                           {INLINE_SHOP_BANNER.headline}
@@ -546,7 +643,7 @@ export default function Shop() {
                   </div>
                 )}
                 {paginatedProducts.length > 8 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 mt-6">
+                  <div className={`${PRODUCT_GRID} mt-6`}>
                     {paginatedProducts.slice(8).map((product: any) => (
                       <div key={product.id} className="min-w-0">
                         <ProductCard product={product} size="small" />

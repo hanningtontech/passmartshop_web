@@ -169,14 +169,14 @@ export default function Home() {
           </div>
 
           {loading && categories.length === 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
               {[...Array(6)].map((_, i) => (
-                <Skeleton key={i} className="h-32 w-full rounded-lg" />
+                <Skeleton key={i} className="h-28 sm:h-32 w-full rounded-xl" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {categories.map((category) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+              {categories.map((category, catIndex) => (
                 <Link
                   key={category.id}
                   href={
@@ -185,8 +185,8 @@ export default function Home() {
                       : "/shop"
                   }
                 >
-                  <a className="group block rounded-xl overflow-hidden border border-slate-200 hover:border-orange-300 hover:shadow-sm transition">
-                    <div className="relative h-28">
+                  <a className="group block rounded-xl overflow-hidden border border-gray-200 hover:border-orange-300 hover:shadow-md transition">
+                    <div className="relative h-24 sm:h-28">
                       {categoryImagesById[String(category.id)] ? (
                         <>
                           <ProgressiveImage
@@ -195,7 +195,8 @@ export default function Home() {
                               categoryImagesById[String(category.id)]
                             )}
                             alt={category.name}
-                            loading="lazy"
+                            loading={catIndex < 6 ? "eager" : "lazy"}
+                            fetchPriority={catIndex < 2 ? "high" : "auto"}
                             sizes="(min-width: 1024px) 200px, (min-width: 640px) 25vw, 50vw"
                             srcSet={buildSrcSet(
                               categoryImagesById[String(category.id)],
@@ -255,7 +256,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
               {flashSaleProducts.map((product) => (
                 <div key={product.id} className="min-w-0">
                   <ProductCard product={product} />
@@ -317,13 +318,13 @@ export default function Home() {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...Array(4)].map((_, i) => (
                     <Skeleton key={i} className="h-80 w-full min-w-0 rounded-lg" />
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {newProducts.map((product) => (
                     <div key={product.id} className="min-w-0">
                       <ProductCard product={product} />
@@ -347,13 +348,13 @@ export default function Home() {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...Array(4)].map((_, i) => (
                     <Skeleton key={i} className="h-80 w-full min-w-0 rounded-lg" />
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {featuredProducts.map((product) => (
                     <div key={product.id} className="min-w-0">
                       <ProductCard product={product} />
@@ -379,13 +380,13 @@ export default function Home() {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...Array(4)].map((_, i) => (
                     <Skeleton key={i} className="h-80 w-full min-w-0 rounded-lg" />
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {featuredProducts.map((product) => (
                     <div key={product.id} className="min-w-0">
                       <ProductCard product={product} />
@@ -409,13 +410,13 @@ export default function Home() {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...Array(4)].map((_, i) => (
                     <Skeleton key={i} className="h-80 w-full min-w-0 rounded-lg" />
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {newProducts.map((product) => (
                     <div key={product.id} className="min-w-0">
                       <ProductCard product={product} />

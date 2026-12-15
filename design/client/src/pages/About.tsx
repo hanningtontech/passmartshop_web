@@ -2,11 +2,13 @@ import { Truck, Shield, Users, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { STORE_ADDRESS, STORE_EMAIL, STORE_PHONE, STORE_PHONE_E164 } from "@/config/site";
 
 export default function About() {
   usePageMeta({
     title: "About Us",
-    description: "Learn about Passmartshop – your trusted partner for quality home goods and electronics in Kenya. Nairobi & Thika delivery.",
+    description:
+      "Learn about Passmartshop – quality home goods and electronics from KG Shopping Mall, Kariokor, Nairobi. Delivery across Nairobi & Thika.",
     canonicalPath: "/about",
   });
   return (
@@ -108,11 +110,12 @@ export default function About() {
           <div className="bg-white rounded-lg shadow-sm p-6 text-sm text-gray-700 space-y-2">
             <p><span className="font-semibold">Name:</span> Passmart Shop</p>
             <p><span className="font-semibold">Schema:</span> LocalBusiness</p>
+            <p><span className="font-semibold">Store Location:</span> {STORE_ADDRESS.display}</p>
             <p><span className="font-semibold">Offerings:</span> Electrical appliances, clothing, and bedding items</p>
             <p><span className="font-semibold">Geography:</span> Primary delivery to Nairobi and Thika with extended delivery available for a fee</p>
-            <p><span className="font-semibold">Contact Phone:</span> 0740730781</p>
-            <p><span className="font-semibold">Contact Email:</span> support@passmartshop.com</p>
-            <p><span className="font-semibold">WhatsApp:</span> +254740730781</p>
+            <p><span className="font-semibold">Contact Phone:</span> {STORE_PHONE}</p>
+            <p><span className="font-semibold">Contact Email:</span> {STORE_EMAIL}</p>
+            <p><span className="font-semibold">WhatsApp:</span> {STORE_PHONE_E164}</p>
             <p><span className="font-semibold">Inquiry Hours:</span> 24/7 customer reach out</p>
             <p><span className="font-semibold">Delivery Schedule:</span> Monday to Saturday</p>
             <p><span className="font-semibold">Pricing Model:</span> Product based pricing with cash on delivery options</p>

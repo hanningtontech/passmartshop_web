@@ -1,16 +1,55 @@
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import {
+  SITE_URL,
+  STORE_ADDRESS,
+  STORE_EMAIL,
+  STORE_PHONE,
+  STORE_PHONE_E164,
+} from "@/config/site";
 
 export default function Contact() {
   usePageMeta({
     title: "Contact Us",
-    description: "Get in touch with Passmartshop. Customer support, orders, and enquiries. We're here to help.",
+    description:
+      "Visit Passmartshop at KG Shopping Mall, Opposite Mwariro Market, Kariokor, Nairobi. Customer support, orders, and enquiries.",
     canonicalPath: "/contact",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const id = "passmartshop-localbusiness-jsonld";
+    let el = document.getElementById(id) as HTMLScriptElement | null;
+    if (!el) {
+      el = document.createElement("script");
+      el.id = id;
+      el.type = "application/ld+json";
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: "Passmartshop",
+      url: SITE_URL.replace(/\/$/, ""),
+      telephone: STORE_PHONE_E164,
+      email: STORE_EMAIL,
+      image: `${SITE_URL.replace(/\/$/, "")}/og-default.jpg`,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: STORE_ADDRESS.streetAddress,
+        addressLocality: STORE_ADDRESS.addressLocality,
+        addressRegion: STORE_ADDRESS.addressRegion,
+        addressCountry: STORE_ADDRESS.addressCountry,
+      },
+      areaServed: ["Nairobi", "Thika", "Kenya"],
+    });
+    return () => {
+      el?.remove();
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,7 +87,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">Email</h3>
-                  <p className="text-gray-600">support@passmartshop.com</p>
+                  <p className="text-gray-600">{STORE_EMAIL}</p>
                   <p className="text-gray-600">info@passmartshop.com</p>
                 </div>
               </div>
@@ -60,8 +99,8 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">Phone</h3>
-                  <p className="text-gray-600">0740730781</p>
-                  <p className="text-gray-600">WhatsApp: +254740730781</p>
+                  <p className="text-gray-600">{STORE_PHONE}</p>
+                  <p className="text-gray-600">WhatsApp: {STORE_PHONE_E164}</p>
                 </div>
               </div>
 
@@ -71,8 +110,9 @@ export default function Contact() {
                   <MapPin className="h-8 w-8 text-orange-500" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg mb-1">Coverage</h3>
-                  <p className="text-gray-600">
+                  <h3 className="font-bold text-lg mb-1">Store Location</h3>
+                  <p className="text-gray-600">{STORE_ADDRESS.display}</p>
+                  <p className="text-gray-600 mt-2">
                     Countrywide deliveries with a special focus on Nairobi and Thika.
                   </p>
                 </div>

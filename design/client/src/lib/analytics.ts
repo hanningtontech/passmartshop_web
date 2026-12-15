@@ -17,10 +17,7 @@ const MEASUREMENT_ID = (
 
 let initialized = false;
 
-export function initAnalytics() {
-  if (initialized || !MEASUREMENT_ID || typeof document === "undefined") return;
-  initialized = true;
-
+function loadGtagScript() {
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag(...args: unknown[]) {
     window.dataLayer.push(args);
@@ -34,6 +31,22 @@ export function initAnalytics() {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(MEASUREMENT_ID)}`;
   document.head.appendChild(script);
+}
+
+/** Load GA after first paint / idle so it does not compete with LCP/INP. */
+export function initAnalytics() {
+  if (initialized || !MEASUREMENT_ID || typeof document === "undefined") return;
+  initialized = true;
+
+  const start = () => loadGtagScript();
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof w.requestIdleCallback === "function") {
+    w.requestIdleCallback(start, { timeout: 3500 });
+  } else {
+    setTimeout(start, 2000);
+  }
 }
 
 export function trackPageView(path: string, title?: string) {

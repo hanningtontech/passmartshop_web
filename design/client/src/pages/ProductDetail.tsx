@@ -133,7 +133,7 @@ export default function ProductDetail() {
     }
   }, [productId, product?.subProducts]);
 
-  // Product JSON-LD for rich results in search
+  // Product + BreadcrumbList JSON-LD for rich results in search
   useEffect(() => {
     const id = "product-jsonld";
     let el = document.getElementById(id) as HTMLScriptElement | null;
@@ -141,35 +141,74 @@ export default function ProductDetail() {
       if (el) el.remove();
       return;
     }
+    const base = SITE_URL.replace(/\/$/, "");
+    const productUrl = `${base}/product/${productId}`;
     const price = getDisplayPrice(product, selectedVariantForMeta);
     const images = getDisplayImages(product, selectedVariantForMeta).filter(Boolean);
     const stock = getDisplayStock(product, selectedVariantForMeta);
     const inStock = stock === undefined || stock === null || Number(stock) > 0;
+
+    const breadcrumbItems: Array<Record<string, unknown>> = [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
+      { "@type": "ListItem", position: 2, name: "Shop", item: `${base}/shop` },
+    ];
+    if (categoryMeta?.name) {
+      const catSlug = categoryMeta.slug ?? product.categoryId;
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: categoryMeta.name,
+        item: `${base}/shop?category=${encodeURIComponent(String(catSlug))}`,
+      });
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 4,
+        name: product.name,
+        item: productUrl,
+      });
+    } else {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: product.name,
+        item: productUrl,
+      });
+    }
+
     const schema = {
       "@context": "https://schema.org",
-      "@type": "Product",
-      name: product.name,
-      description: product.shortDescription || getDisplayDescription(product, selectedVariantForMeta) || "",
-      image: images.length ? images : undefined,
-      url: `${SITE_URL.replace(/\/$/, "")}/product/${productId}`,
-      sku: selectedVariantForMeta?.sku ?? product.sku ?? productId,
-      offers: {
-        "@type": "Offer",
-        price: Number(price),
-        priceCurrency: "KES",
-        availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        url: `${SITE_URL.replace(/\/$/, "")}/product/${productId}`,
-      },
-      ...(product.rating != null && product.reviewCount != null && Number(product.reviewCount) > 0
-        ? {
-            aggregateRating: {
-              "@type": "AggregateRating",
-              ratingValue: Number(product.rating),
-              reviewCount: Number(product.reviewCount),
-              bestRating: 5,
-            },
-          }
-        : {}),
+      "@graph": [
+        {
+          "@type": "Product",
+          name: product.name,
+          description:
+            product.shortDescription || getDisplayDescription(product, selectedVariantForMeta) || "",
+          image: images.length ? images : undefined,
+          url: productUrl,
+          sku: selectedVariantForMeta?.sku ?? product.sku ?? productId,
+          offers: {
+            "@type": "Offer",
+            price: Number(price),
+            priceCurrency: "KES",
+            availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            url: productUrl,
+          },
+          ...(product.rating != null && product.reviewCount != null && Number(product.reviewCount) > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: Number(product.rating),
+                  reviewCount: Number(product.reviewCount),
+                  bestRating: 5,
+                },
+              }
+            : {}),
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: breadcrumbItems,
+        },
+      ],
     };
     if (!el) {
       el = document.createElement("script");
@@ -178,7 +217,7 @@ export default function ProductDetail() {
       document.head.appendChild(el);
     }
     el.textContent = JSON.stringify(schema);
-  }, [product, productId, selectedVariantForMeta]);
+  }, [product, productId, selectedVariantForMeta, categoryMeta]);
 
   const selectedVariant: Variant | undefined =
     product?.hasVariants && Array.isArray(product.subProducts) && product.subProducts.length > 0
@@ -617,6 +656,10 @@ export default function ProductDetail() {
                   src={displayImage}
                   alt={product.name}
                   loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  width={800}
+                  height={800}
                   className="w-full h-auto max-h-[260px] sm:max-h-[360px] md:max-h-[520px] object-contain"
                 />
               ) : (
@@ -684,7 +727,7 @@ export default function ProductDetail() {
 
           {/* Product Info */}
           <div>
-            <h1 className="text-[14px] sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3 text-gray-900 leading-snug">
               {product.name}
             </h1>
 
@@ -711,7 +754,7 @@ export default function ProductDetail() {
 
             {/* Price */}
             <div className="flex flex-wrap items-baseline gap-2 mb-3 sm:mb-5">
-              <span className="text-[12px] sm:text-2xl md:text-3xl font-bold text-orange-600">
+              <span className="text-xl sm:text-2xl md:text-3xl font-bold text-orange-600">
                 KSh {formatCurrency(basePrice)}
               </span>
               {originalPrice != null && (
@@ -808,7 +851,7 @@ export default function ProductDetail() {
 
             {/* Quantity – capped by available stock (and already in cart) */}
             <div className="mb-6">
-              <h3 className="font-semibold mb-2 text-[12px] sm:text-base">Quantity</h3>
+              <h3 className="font-semibold mb-2 text-sm sm:text-base text-gray-900">Quantity</h3>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -964,21 +1007,21 @@ export default function ProductDetail() {
               <div className="flex items-start gap-3">
                 <Truck className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-gray-900 text-[12px] sm:text-sm">Fast Delivery</p>
+                  <p className="font-medium text-gray-900 text-sm">Fast Delivery</p>
                   <p className="text-gray-600 text-xs">Delivered within 2–5 business days</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <ShieldCheck className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-gray-900 text-[12px] sm:text-sm">Secure Payment</p>
+                  <p className="font-medium text-gray-900 text-sm">Secure Payment</p>
                   <p className="text-gray-600 text-xs">Pay via M-Pesa, Card, or Cash on Delivery</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <RotateCcw className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-gray-900 text-[12px] sm:text-sm">Easy Returns</p>
+                  <p className="font-medium text-gray-900 text-sm">Easy Returns</p>
                   <p className="text-gray-600 text-xs">30-day return policy</p>
                 </div>
               </div>

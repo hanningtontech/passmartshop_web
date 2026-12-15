@@ -47,12 +47,12 @@ export default function Cart() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-12">
-        <h1 className="text-4xl font-bold mb-8">Shopping Cart</h1>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-6 sm:mb-8 text-gray-900">Shopping Cart</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Cart Items */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               {/* Header (desktop/tablet only) */}
               <div className="hidden md:grid grid-cols-12 gap-4 p-6 bg-gray-50 border-b font-semibold text-sm">
                 <div className="col-span-5">Product</div>
@@ -194,8 +194,8 @@ export default function Cart() {
 
           {/* Order Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-20">
-              <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
+            <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 sticky top-24">
+              <h2 className="text-xl sm:text-2xl font-bold mb-6 text-gray-900">Order Summary</h2>
 
               <div className="space-y-4 mb-6 pb-6 border-b">
                 <div className="flex justify-between">

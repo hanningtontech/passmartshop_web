@@ -112,7 +112,6 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
   const url = `${SITE_URL}/product/${id}`;
 
   const productLd: Record<string, unknown> = {
-    "@context": "https://schema.org",
     "@type": "Product",
     name,
     description,
@@ -129,6 +128,20 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
       availability: "https://schema.org/InStock",
     };
   }
+
+  const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: "Shop", item: `${SITE_URL}/shop` },
+      { "@type": "ListItem", position: 3, name, item: url },
+    ],
+  };
+
+  const graphLd = {
+    "@context": "https://schema.org",
+    "@graph": [productLd, breadcrumbLd],
+  };
 
   return `<!doctype html>
 <html lang="en">
@@ -150,12 +163,15 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
   <meta name="twitter:title" content="${escapeHtml(name)} | Passmartshop" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(image)}" />
-  <script type="application/ld+json">${JSON.stringify(productLd)}</script>
+  <script type="application/ld+json">${JSON.stringify(graphLd)}</script>
 ${spaAssets}
 </head>
 <body>
   <div id="root">
     <main style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#111;line-height:1.5">
+      <nav aria-label="Breadcrumb" style="font-size:0.875rem;margin-bottom:1rem">
+        <a href="/">Home</a> › <a href="/shop">Shop</a> › <span>${escapeHtml(name)}</span>
+      </nav>
       <h1>${escapeHtml(name)}</h1>
       <p>${escapeHtml(description)}</p>
       <p><a href="/product/${escapeHtml(id)}">View product</a> · <a href="/shop">Shop all</a> · <a href="/">Home</a></p>
