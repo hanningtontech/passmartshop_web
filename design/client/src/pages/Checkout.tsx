@@ -224,18 +224,29 @@ export default function Checkout() {
       }
     }
 
-    const orderItems = items.map((item) => ({
-      productId: Number(item.id) || 0,
-      productName:
-        item.variantName != null && item.variantName !== ""
-          ? `${item.name} (${item.variantName})`
-          : item.name,
-      quantity: item.quantity,
-      price: parseFloat(item.basePrice),
-      variantId: item.variantId,
-      variantName: item.variantName,
-      variantSku: item.variantSku,
-    }));
+    const orderItems = items.map((item) => {
+      const rawVariant = item.variantId;
+      let variantId: number | undefined;
+      if (rawVariant != null && rawVariant !== "") {
+        const n =
+          typeof rawVariant === "number"
+            ? rawVariant
+            : Number.parseInt(String(rawVariant), 10);
+        if (Number.isFinite(n)) variantId = n;
+      }
+      return {
+        productId: Number(item.id) || 0,
+        productName:
+          item.variantName != null && item.variantName !== ""
+            ? `${item.name} (${item.variantName})`
+            : item.name,
+        quantity: item.quantity,
+        price: parseFloat(item.basePrice),
+        variantId,
+        variantName: item.variantName,
+        variantSku: item.variantSku,
+      };
+    });
 
     const computedShipping = getShippingCostKsh(deliveryArea || city);
     const emailRaw = String(formData.get("email") || "").trim();

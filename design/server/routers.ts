@@ -136,7 +136,18 @@ export const appRouter = router({
           items: z.array(
             z.object({
               productId: z.union([z.number(), z.string()]).transform((v) => (typeof v === "string" ? parseInt(v, 10) || 0 : Number(v) || 0)),
-              variantId: z.number().optional(),
+              // Cart/Firestore often send string IDs; coerce numeric strings, drop non-numeric
+              variantId: z
+                .union([z.number(), z.string(), z.null()])
+                .optional()
+                .transform((v) => {
+                  if (v == null || v === "") return undefined;
+                  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+                  const n = Number.parseInt(String(v), 10);
+                  return Number.isFinite(n) ? n : undefined;
+                }),
+              variantName: z.string().optional(),
+              variantSku: z.string().optional(),
               productName: z.string(),
               quantity: z.number().min(1),
               price: z.number().min(0),
