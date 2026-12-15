@@ -1,8 +1,14 @@
 import { Truck, Shield, Users, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function About() {
+  usePageMeta({
+    title: "About Us",
+    description: "Learn about Passmartshop – your trusted partner for quality home goods and electronics in Kenya. Nairobi & Thika delivery.",
+    canonicalPath: "/about",
+  });
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}

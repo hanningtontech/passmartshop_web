@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 type Mode = "login" | "register";
 
@@ -22,6 +23,12 @@ export default function Account() {
   const { user, profile, loading, signInWithEmail, signUpWithEmail, signInWithGoogle, updateProfile, deleteAccount, signOut } =
     useAuth();
   const [, setLocation] = useLocation();
+  usePageMeta({
+    title: "Account",
+    description: "Sign in or manage your Passmartshop account.",
+    canonicalPath: "/account",
+    robots: "noindex, nofollow",
+  });
   const [mode, setMode] = useState<Mode>("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

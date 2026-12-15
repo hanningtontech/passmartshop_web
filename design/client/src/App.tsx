@@ -22,11 +22,12 @@ import TrackOrder from "./pages/TrackOrder";
 import FlashSale from "./pages/FlashSale";
 import Layout from "./components/Layout";
 import Account from "./pages/Account";
+import AnalyticsListener from "./components/AnalyticsListener";
 
 function Router() {
   return (
     <Switch>
-      <Route path={"/"} component={Shop} />
+      <Route path={"/"} component={Home} />
       <Route path={"/home"} component={Home} />
       <Route path={"/shop"} component={Shop} />
       <Route path={"/product/:id"} component={ProductDetail} />
@@ -57,6 +58,7 @@ function App() {
             <AuthProvider>
               <TooltipProvider>
                 <Toaster />
+                <AnalyticsListener />
                 <Layout>
                   <Router />
                 </Layout>

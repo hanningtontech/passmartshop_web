@@ -2,8 +2,14 @@ import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Contact() {
+  usePageMeta({
+    title: "Contact Us",
+    description: "Get in touch with Passmartshop. Customer support, orders, and enquiries. We're here to help.",
+    canonicalPath: "/contact",
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

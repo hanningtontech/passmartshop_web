@@ -1,4 +1,11 @@
+import { usePageMeta } from "@/hooks/usePageMeta";
+
 export default function PrivacyPolicy() {
+  usePageMeta({
+    title: "Privacy Policy",
+    description: "Learn how Passmartshop collects, uses, and protects your personal information.",
+    canonicalPath: "/privacy-policy",
+  });
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-12">

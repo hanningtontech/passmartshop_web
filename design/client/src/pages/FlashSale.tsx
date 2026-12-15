@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { FLASH_SALE_END_DATE, FLASH_SALE_TITLE, FLASH_SALE_SUBTITLE } from "@/config/flashSale";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 function useCountdown(endDate: Date) {
   const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -30,6 +31,11 @@ function useCountdown(endDate: Date) {
 }
 
 export default function FlashSale() {
+  usePageMeta({
+    title: "Flash Sale",
+    description: "Limited-time deals at Passmartshop. Save on quality home goods and electronics.",
+    canonicalPath: "/flash-sale",
+  });
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const countdown = useCountdown(FLASH_SALE_END_DATE);

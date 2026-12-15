@@ -18,6 +18,7 @@ import { db } from "@/lib/firebase";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/imageUtils";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 const MPESA_TILL_NUMBER = "0740730781";
 const POLICY_VERSION = 1;
@@ -32,6 +33,12 @@ function getShippingCostKsh(deliveryArea: string): number {
 export default function Checkout() {
   const [, setLocation] = useLocation();
   const { items, totalPrice, clearCart } = useCart();
+  usePageMeta({
+    title: "Checkout",
+    description: "Complete your Passmartshop order.",
+    canonicalPath: "/checkout",
+    robots: "noindex, nofollow",
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState<number | null>(null);

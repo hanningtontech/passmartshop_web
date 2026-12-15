@@ -42,7 +42,13 @@ async function startServer() {
   // Adjust origin to your production frontend domain(s) as needed.
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || "https://passmartshop.web.app",
+      origin: process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
+        : [
+            "https://passmartshop.com",
+            "https://www.passmartshop.com",
+            "https://passmartshop.web.app",
+          ],
       methods: ["GET", "POST", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
       credentials: true,

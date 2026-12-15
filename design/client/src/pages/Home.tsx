@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ArrowRight, Truck, Shield, Headphones, RefreshCw, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
@@ -9,6 +9,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { FLASH_SALE_END_DATE, FLASH_SALE_TITLE } from "@/config/flashSale";
 import { ProgressiveImage } from "@/components/ProgressiveImage";
 import { buildSrcSet, getLowQualityImageUrl } from "@/lib/imageUtils";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 function useCountdown(endDate: Date) {
   const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -32,6 +33,14 @@ function useCountdown(endDate: Date) {
 }
 
 export default function Home() {
+  const [location] = useLocation();
+  const isRoot = location === "/" || location === "";
+  usePageMeta({
+    title: isRoot ? "Quality Home Goods & Electronics" : "Home",
+    description: "Passmartshop – Quality home goods and electronics in Kenya. Featured products, flash sales, and fast delivery in Nairobi & Thika.",
+    // Self-canonical on `/` — pointing the homepage at `/home` triggers Soft 404 in Search Console.
+    canonicalPath: isRoot ? "/" : "/home",
+  });
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
   const [newProducts, setNewProducts] = useState<any[]>([]);
   const [flashSaleProducts, setFlashSaleProducts] = useState<any[]>([]);

@@ -1,4 +1,11 @@
+import { usePageMeta } from "@/hooks/usePageMeta";
+
 export default function Terms() {
+  usePageMeta({
+    title: "Terms & Conditions",
+    description: "Terms of use for Passmartshop. Please read before using our website.",
+    canonicalPath: "/terms",
+  });
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-12">

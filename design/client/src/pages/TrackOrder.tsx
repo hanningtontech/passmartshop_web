@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { Search, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function TrackOrder() {
+  usePageMeta({
+    title: "Track Order",
+    description: "Track your Passmartshop order with order ID and email.",
+    canonicalPath: "/track-order",
+  });
   const [orderId, setOrderId] = useState("");
   const [email, setEmail] = useState("");
 

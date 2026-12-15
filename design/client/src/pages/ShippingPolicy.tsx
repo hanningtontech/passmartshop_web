@@ -1,4 +1,11 @@
+import { usePageMeta } from "@/hooks/usePageMeta";
+
 export default function ShippingPolicy() {
+  usePageMeta({
+    title: "Shipping & Delivery Policy",
+    description: "Delivery timelines, coverage areas, and shipping fees for Passmartshop.",
+    canonicalPath: "/shipping-policy",
+  });
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-12">

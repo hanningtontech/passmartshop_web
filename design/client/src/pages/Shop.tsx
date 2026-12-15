@@ -7,10 +7,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { INLINE_SHOP_BANNER } from "@/config/promotions";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Shop() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const searchString = useSearch();
+  // Prefer self-canonical on `/` — pointing `/` at `/shop` makes Google treat the homepage as a Soft 404.
+  const isHomePath = location === "/" || location === "";
+  usePageMeta({
+    title: isHomePath ? "Quality Home Goods & Electronics" : "Shop",
+    description: isHomePath
+      ? "Passmartshop – Your trusted online store for quality home goods and electronics in Kenya. Free delivery in Nairobi & Thika. Shop now."
+      : "Browse quality home goods and electronics at Passmartshop. Free delivery in Nairobi & Thika. Filter by category and find the best deals.",
+    canonicalPath: isHomePath ? "/" : "/shop",
+  });
   const [filters, setFilters] = useState({
     categoryId: undefined as string | undefined,
     search: "",
@@ -243,8 +253,21 @@ export default function Shop() {
       )}
 
       <div className="container mx-auto px-4 py-12">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          {filters.categoryId
+            ? categories.find((c: any) => c.id === filters.categoryId)?.name ?? "Shop"
+            : isHomePath
+              ? "Passmartshop – Quality Home Goods & Electronics in Kenya"
+              : "Shop Home Goods & Electronics"}
+        </h1>
+        {!filters.categoryId && (
+          <p className="text-gray-600 mb-4 max-w-3xl">
+            Browse quality home goods and electronics at Passmartshop. Free delivery in Nairobi & Thika.
+            Find kitchen appliances, TVs, phones, and everyday essentials at fair prices — with easy checkout and order tracking.
+          </p>
+        )}
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1 text-sm text-gray-600 mb-4">
+        <nav className="flex items-center gap-1 text-sm text-gray-600 mb-4" aria-label="Breadcrumb">
           <Link href="/">
             <a className="hover:text-orange-600 transition">Home</a>
           </Link>
@@ -256,11 +279,15 @@ export default function Shop() {
           </span>
         </nav>
 
-        {/* Results count */}
+        {/* Results count — avoid “0 results” empty-search Soft 404 signal while loading */}
         <p className="text-gray-600 mb-6">
-          {filters.search.trim()
-            ? `Showing ${totalProducts} results for "${filters.search}"`
-            : `Showing ${totalProducts} results`}
+          {loading
+            ? "Loading products…"
+            : filters.search.trim()
+              ? `Showing ${totalProducts} results for "${filters.search}"`
+              : totalProducts > 0
+                ? `Showing ${totalProducts} products`
+                : "Explore our catalog of home goods and electronics below."}
         </p>
 
         <div className="flex gap-8">
@@ -550,8 +577,22 @@ export default function Shop() {
                 </div>
               </>
             ) : (
-              <div className="text-center py-12">
-                <p className="text-gray-600 text-lg">No products found</p>
+              <div className="py-8 max-w-2xl">
+                <p className="text-gray-800 text-lg font-medium mb-2">
+                  Products are updating — check back shortly
+                </p>
+                <p className="text-gray-600 mb-4">
+                  Passmartshop stocks home appliances, electronics, and everyday essentials with free delivery in Nairobi and Thika.
+                  Visit{" "}
+                  <Link href="/about">
+                    <a className="text-orange-600 hover:underline">About</a>
+                  </Link>{" "}
+                  or{" "}
+                  <Link href="/contact">
+                    <a className="text-orange-600 hover:underline">Contact</a>
+                  </Link>{" "}
+                  if you need help finding something specific.
+                </p>
               </div>
             )}
           </div>

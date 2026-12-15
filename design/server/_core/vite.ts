@@ -58,10 +58,25 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath));
+  app.use(
+    express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        const normalized = path.normalize(filePath);
+        if (normalized.endsWith("index.html")) {
+          res.setHeader("Cache-Control", "no-cache");
+        } else if (
+          normalized.includes(`${path.sep}assets${path.sep}`) ||
+          normalized.includes("/assets/")
+        ) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    })
+  );
 
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }

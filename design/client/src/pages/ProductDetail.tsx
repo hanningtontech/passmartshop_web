@@ -26,6 +26,9 @@ import {
   getPrimaryVariant,
   type Variant,
 } from "@/lib/productUtils";
+import { loadProductUiState, saveProductUiState } from "@/lib/productState";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL } from "@/config/site";
 import { useCart } from "@/contexts/CartContext";
 import { useBehavior } from "@/contexts/BehaviorContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -56,9 +59,14 @@ export default function ProductDetail() {
   const { addToCart, items: cartItems } = useCart();
   const { recordProductView, getViewedCategoryIds } = useBehavior();
   const { user, profile } = useAuth();
-  const [quantity, setQuantity] = useState(1);
+  const productId = params?.id ?? null;
+  const initialUiState = productId ? loadProductUiState(productId) : null;
+
+  const [quantity, setQuantity] = useState(initialUiState?.quantity ?? 1);
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(
+    initialUiState?.selectedImageIndex ?? 0
+  );
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [categoryMeta, setCategoryMeta] = useState<{ name: string; slug?: string } | null>(null);
@@ -68,15 +76,50 @@ export default function ProductDetail() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "", displayName: "", postAnonymously: true });
   const [imageZoom, setImageZoom] = useState({ active: false, originX: 50, originY: 50 });
-  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(undefined);
-
-  const productId = params?.id ?? null;
-
-  const [activeTab, setActiveTab] = useState<"description" | "specifications" | "reviews">("description");
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
+    initialUiState?.selectedVariantId
+  );
+  const [activeTab, setActiveTab] = useState<"description" | "specifications" | "reviews">(
+    initialUiState?.activeTab ?? "description"
+  );
   const reviewsRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedVariantForMeta: Variant | undefined =
+    product?.hasVariants && Array.isArray(product.subProducts) && product.subProducts.length > 0
+      ? product.subProducts.find((sp: Variant) => String(sp.id) === String(selectedVariantId)) ??
+        getPrimaryVariant(product)
+      : undefined;
+  const metaDescription =
+    product?.shortDescription ||
+    (product && getDisplayDescription(product, selectedVariantForMeta)) ||
+    (product ? "View this product at Passmartshop." : "Loading...");
+  const metaImage =
+    product &&
+    (getDisplayImages(product, selectedVariantForMeta)[0] ||
+      (Array.isArray(product.images) ? product.images[0] : product.primaryImageUrl ?? product.imageUrls?.[0]));
+
+  usePageMeta({
+    title: product?.name ?? "Product",
+    description: metaDescription,
+    canonicalPath: productId ? `/product/${productId}` : undefined,
+    image: metaImage ? (metaImage.startsWith("http") ? metaImage : undefined) : undefined,
+    ogType: "product",
+  });
+
+  // Persist product UI state for back/forward and revisit
+  useEffect(() => {
+    if (!productId) return;
+    saveProductUiState(productId, {
+      selectedImageIndex,
+      activeTab,
+      selectedVariantId,
+      quantity,
+    });
+  }, [productId, selectedImageIndex, activeTab, selectedVariantId, quantity]);
 
   // Whenever the product changes (or route id changes), set primary variant id
   // so that variant-based products always show a concrete price and state by default.
+  // Do not reset selectedImageIndex/quantity here so restored session state is preserved.
   useEffect(() => {
     if (product?.subProducts && product.subProducts.length > 0) {
       const primary = getPrimaryVariant(product);
@@ -85,14 +128,57 @@ export default function ProductDetail() {
           return prevId;
         return primary?.id;
       });
-      setSelectedImageIndex(0);
-      setQuantity(1);
     } else {
       setSelectedVariantId(undefined);
-      setSelectedImageIndex(0);
-      setQuantity(1);
     }
   }, [productId, product?.subProducts]);
+
+  // Product JSON-LD for rich results in search
+  useEffect(() => {
+    const id = "product-jsonld";
+    let el = document.getElementById(id) as HTMLScriptElement | null;
+    if (!product || !productId) {
+      if (el) el.remove();
+      return;
+    }
+    const price = getDisplayPrice(product, selectedVariantForMeta);
+    const images = getDisplayImages(product, selectedVariantForMeta).filter(Boolean);
+    const stock = getDisplayStock(product, selectedVariantForMeta);
+    const inStock = stock === undefined || stock === null || Number(stock) > 0;
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: product.shortDescription || getDisplayDescription(product, selectedVariantForMeta) || "",
+      image: images.length ? images : undefined,
+      url: `${SITE_URL.replace(/\/$/, "")}/product/${productId}`,
+      sku: selectedVariantForMeta?.sku ?? product.sku ?? productId,
+      offers: {
+        "@type": "Offer",
+        price: Number(price),
+        priceCurrency: "KES",
+        availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        url: `${SITE_URL.replace(/\/$/, "")}/product/${productId}`,
+      },
+      ...(product.rating != null && product.reviewCount != null && Number(product.reviewCount) > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: Number(product.rating),
+              reviewCount: Number(product.reviewCount),
+              bestRating: 5,
+            },
+          }
+        : {}),
+    };
+    if (!el) {
+      el = document.createElement("script");
+      el.id = id;
+      el.type = "application/ld+json";
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify(schema);
+  }, [product, productId, selectedVariantForMeta]);
 
   const selectedVariant: Variant | undefined =
     product?.hasVariants && Array.isArray(product.subProducts) && product.subProducts.length > 0
@@ -185,8 +271,8 @@ export default function ProductDetail() {
     getDocs(q)
       .then((snap) => {
         const all = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p: any) => String(p.id) !== String(product.id));
+          .map((d) => ({ id: d.id, ...d.data() } as { id: string; tags?: string[]; [k: string]: unknown }))
+          .filter((p) => String(p.id) !== String(product.id));
 
         let scored: Array<{ p: any; score: number }> = [];
         if (hasTags) {
@@ -798,10 +884,7 @@ export default function ProductDetail() {
                 variant="outline"
                 className="px-2.5 py-2"
                 onClick={() => {
-                  const url =
-                    typeof window !== "undefined"
-                      ? window.location.href
-                      : `${window.location.origin}/product/${product.id}`;
+                  const url = window.location.href;
                   const shareText = `Check out this product on Passmartshop: ${product.name}`;
                   if (navigator.share) {
                     navigator
@@ -945,7 +1028,9 @@ export default function ProductDetail() {
                       {Object.entries(product.specifications).map(([key, value]) => (
                         <tr key={key} className="bg-white">
                           <td className="px-4 py-3 font-medium text-gray-700 w-1/3">{key}</td>
-                          <td className="px-4 py-3 text-gray-600">{value}</td>
+                          <td className="px-4 py-3 text-gray-600">
+                            {typeof value === "string" || typeof value === "number" ? value : String(value)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

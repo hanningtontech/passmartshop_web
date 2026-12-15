@@ -1,4 +1,11 @@
+import { usePageMeta } from "@/hooks/usePageMeta";
+
 export default function RefundPolicy() {
+  usePageMeta({
+    title: "Refund & Returns Policy",
+    description: "Understand how refunds, returns, and exchanges work at Passmartshop.",
+    canonicalPath: "/refund-policy",
+  });
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-12">

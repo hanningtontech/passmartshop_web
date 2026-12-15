@@ -5,11 +5,19 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { TAX_RATE } from "@/config/checkout";
 import { formatCurrency } from "@/lib/imageUtils";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
   const { items, removeFromCart, updateQuantity, totalPrice, clearCart } =
     useCart();
+
+  usePageMeta({
+    title: "Shopping Cart",
+    description: "Your Passmartshop shopping cart.",
+    canonicalPath: "/cart",
+    robots: "noindex, nofollow",
+  });
 
   useEffect(() => {
     // Ensure cart opens from the top (SPA nav can preserve scroll position)
