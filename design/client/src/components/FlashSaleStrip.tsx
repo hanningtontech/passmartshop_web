@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { X, Flame } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
 import FlashSaleCompactCard from "@/components/FlashSaleCompactCard";
-import { FLASH_SALE_END_DATE } from "@/config/flashSale";
+import { FLASH_SALE_END_DATE, isFlashSaleActive } from "@/config/flashSale";
+import { useProductsCatalog } from "@/hooks/useCatalog";
 
 const DISMISS_STORAGE_KEY = "flash-sale-strip-dismissed";
 
@@ -38,24 +37,17 @@ function useCountdown(endDate: Date) {
 }
 
 export default function FlashSaleStrip() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: allProducts, isLoading } = useProductsCatalog();
   const [dismissed, setDismissed] = useState(() => {
     if (typeof sessionStorage === "undefined") return false;
     return sessionStorage.getItem(DISMISS_STORAGE_KEY) === "1";
   });
   const countdown = useCountdown(FLASH_SALE_END_DATE);
 
-  useEffect(() => {
-    getDocs(collection(db, "products"))
-      .then((snap) => {
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p: any) => p.flashSale === true);
-        setProducts(shuffle(list));
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const products = useMemo(() => {
+    if (!allProducts?.length) return [];
+    return shuffle(allProducts.filter((p) => p.flashSale === true));
+  }, [allProducts]);
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -64,7 +56,7 @@ export default function FlashSaleStrip() {
     } catch (_) {}
   };
 
-  if (dismissed || loading || products.length === 0) return null;
+  if (!isFlashSaleActive() || dismissed || isLoading || products.length === 0) return null;
 
   return (
     <div className="border-t border-gray-200 bg-gradient-to-r from-orange-50 to-amber-50/80 print:hidden">

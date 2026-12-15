@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
-import { FLASH_SALE_END_DATE, FLASH_SALE_TITLE, FLASH_SALE_SUBTITLE } from "@/config/flashSale";
+import {
+  FLASH_SALE_END_DATE,
+  FLASH_SALE_TITLE,
+  FLASH_SALE_SUBTITLE,
+  isFlashSaleActive,
+} from "@/config/flashSale";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useProductsCatalog } from "@/hooks/useCatalog";
 
 function useCountdown(endDate: Date) {
   const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -36,20 +40,29 @@ export default function FlashSale() {
     description: "Limited-time deals at Passmartshop. Save on quality home goods and electronics.",
     canonicalPath: "/flash-sale",
   });
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: allProducts, isLoading: loading } = useProductsCatalog();
   const countdown = useCountdown(FLASH_SALE_END_DATE);
+  const products = useMemo(
+    () => (allProducts ?? []).filter((p) => p.flashSale === true),
+    [allProducts]
+  );
 
-  useEffect(() => {
-    getDocs(collection(db, "products"))
-      .then((snap) => {
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p: any) => p.flashSale === true);
-        setProducts(list);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  if (!isFlashSaleActive()) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-16 text-center max-w-lg">
+          <Flame className="h-12 w-12 text-orange-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Flash sale ended</h1>
+          <p className="text-gray-600 mb-6">
+            This promotion has finished. Browse the shop for current deals.
+          </p>
+          <Link href="/shop">
+            <Button className="bg-orange-500 hover:bg-orange-600 text-white">Back to Shop</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

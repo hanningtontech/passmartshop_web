@@ -753,7 +753,7 @@ export default function ProductDetail() {
             )}
 
             {/* Price */}
-            <div className="flex flex-wrap items-baseline gap-2 mb-3 sm:mb-5">
+            <div className="flex flex-wrap items-baseline gap-2 mb-2">
               <span className="text-xl sm:text-2xl md:text-3xl font-bold text-orange-600">
                 KSh {formatCurrency(basePrice)}
               </span>
@@ -768,6 +768,9 @@ export default function ProductDetail() {
                 </span>
               )}
             </div>
+            <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-5">
+              Nairobi &amp; Thika: free, 1–2 days · Elsewhere: from KSh 200, 2–5 days · Pay on delivery available · or pick up in Kariokor
+            </p>
 
             {/* Stock Status – variant-aware when hasVariants */}
             <div className="mb-6">
@@ -891,70 +894,28 @@ export default function ProductDetail() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3 mb-4">
-              <Button
-                size="sm"
-                className="flex-1 min-w-[120px] sm:min-w-[140px] bg-orange-500 hover:bg-orange-600 text-white py-2 sm:py-2.5"
-                onClick={handleAddToCart}
-                disabled={!canAddToCart || !product.inStock || (maxCanAdd != null && maxCanAdd <= 0)}
-              >
-                <ShoppingCart className="h-5 w-5 mr-2" />
-                Add to Cart
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-orange-500 text-orange-600 hover:bg-orange-50 min-w-[120px] sm:min-w-[140px] py-2 sm:py-2.5 text-sm"
-                onClick={handleBuyNow}
-                disabled={!canAddToCart || !product.inStock || (maxCanAdd != null && maxCanAdd <= 0)}
-              >
-                Buy Now
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="px-2.5 py-2"
-                onClick={() => setIsWishlisted(!isWishlisted)}
-              >
-                <Heart
-                  className={`h-5 w-5 ${
-                    isWishlisted ? "fill-red-500 text-red-500" : ""
-                  }`}
-                />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="px-2.5 py-2"
-                onClick={() => {
-                  const url = window.location.href;
-                  const shareText = `Check out this product on Passmartshop: ${product.name}`;
-                  if (navigator.share) {
-                    navigator
-                      .share({
-                        title: product.name,
-                        text: shareText,
-                        url,
-                      })
-                      .catch(() => {
-                        // Swallow errors (user cancelled, etc.)
-                      });
-                  } else if (navigator.clipboard?.writeText) {
-                    navigator.clipboard.writeText(url).catch(() => {});
-                  }
-                }}
-              >
-                <Share2 className="h-5 w-5 mr-1" />
-                Share
-              </Button>
-            </div>
-
-            {/* WhatsApp order button + rating summary */}
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex flex-col gap-3 mb-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  className="flex-1 h-12 text-base bg-orange-500 hover:bg-orange-600 text-white"
+                  onClick={handleAddToCart}
+                  disabled={!canAddToCart || !product.inStock || (maxCanAdd != null && maxCanAdd <= 0)}
+                >
+                  <ShoppingCart className="h-5 w-5 mr-2" />
+                  Add to Cart
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 h-12 text-base border-orange-500 text-orange-600 hover:bg-orange-50"
+                  onClick={handleBuyNow}
+                  disabled={!canAddToCart || !product.inStock || (maxCanAdd != null && maxCanAdd <= 0)}
+                >
+                  Buy Now
+                </Button>
+              </div>
               <Button
                 type="button"
-                size="sm"
-                className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white flex items-center justify-center gap-2 py-2 sm:py-2.5 text-sm"
+                className="w-full h-12 text-base bg-green-600 hover:bg-green-700 text-white"
                 onClick={() => {
                   const qty = Math.max(1, quantity);
                   const message = `Hi, I'm interested in this product:%0A- Name: ${encodeURIComponent(
@@ -965,9 +926,49 @@ export default function ProductDetail() {
                   window.open(`https://wa.me/254740730781?text=${message}`, "_blank");
                 }}
               >
-                <MessageCircle className="h-5 w-5" />
+                <MessageCircle className="h-5 w-5 mr-2" />
                 Order on WhatsApp
               </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="h-11 px-3"
+                  onClick={() => setIsWishlisted(!isWishlisted)}
+                  aria-label="Save for later"
+                >
+                  <Heart
+                    className={`h-5 w-5 ${
+                      isWishlisted ? "fill-red-500 text-red-500" : ""
+                    }`}
+                  />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11 px-3"
+                  onClick={() => {
+                    const url = window.location.href;
+                    const shareText = `Check out this product on Passmartshop: ${product.name}`;
+                    if (navigator.share) {
+                      navigator
+                        .share({
+                          title: product.name,
+                          text: shareText,
+                          url,
+                        })
+                        .catch(() => {});
+                    } else if (navigator.clipboard?.writeText) {
+                      navigator.clipboard.writeText(url).catch(() => {});
+                    }
+                  }}
+                >
+                  <Share2 className="h-5 w-5 mr-1" />
+                  Share
+                </Button>
+              </div>
+            </div>
+
+            {/* Rating summary */}
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
               {(displayRating > 0 || displayReviewCount > 0) && (
                 <button
@@ -1008,7 +1009,7 @@ export default function ProductDetail() {
                 <Truck className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-gray-900 text-sm">Fast Delivery</p>
-                  <p className="text-gray-600 text-xs">Delivered within 2–5 business days</p>
+                  <p className="text-gray-600 text-xs">Nairobi/Thika 1–2 days · Elsewhere 2–5</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -1022,7 +1023,7 @@ export default function ProductDetail() {
                 <RotateCcw className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-gray-900 text-sm">Easy Returns</p>
-                  <p className="text-gray-600 text-xs">30-day return policy</p>
+                  <p className="text-gray-600 text-xs">Returns within 7–30 days</p>
                 </div>
               </div>
             </div>
@@ -1236,6 +1237,40 @@ export default function ProductDetail() {
           </div>
         )}
       </div>
+
+      {/* Mobile sticky buy bar */}
+      <div className="md:hidden fixed bottom-14 inset-x-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-orange-600 truncate">
+              KSh {formatCurrency(basePrice)}
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="icon"
+            className="h-11 w-11 shrink-0 bg-green-600 hover:bg-green-700 text-white"
+            aria-label="Order on WhatsApp"
+            onClick={() => {
+              const qty = Math.max(1, quantity);
+              const message = `Hi, I'm interested in this product:%0A- Name: ${encodeURIComponent(
+                product.name
+              )}%0A- Price: KSh ${basePrice.toFixed(0)}%0A- Quantity: ${qty}%0A%0APlease assist with my order.`;
+              window.open(`https://wa.me/254740730781?text=${message}`, "_blank");
+            }}
+          >
+            <MessageCircle className="h-5 w-5" />
+          </Button>
+          <Button
+            className="h-11 flex-1 max-w-[10rem] bg-orange-500 hover:bg-orange-600 text-white"
+            onClick={handleAddToCart}
+            disabled={!canAddToCart || !product.inStock || (maxCanAdd != null && maxCanAdd <= 0)}
+          >
+            Add to Cart
+          </Button>
+        </div>
+      </div>
+      <div className="md:hidden h-32" aria-hidden />
     </div>
   );
 }

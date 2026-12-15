@@ -16,6 +16,7 @@ import {
   getOrdersByUserId,
   getAllOrders,
   updateOrderStatus,
+  trackOrderByNumberAndPhone,
 } from "./db";
 
 export const appRouter = router({
@@ -124,9 +125,10 @@ export const appRouter = router({
     create: publicProcedure
       .input(
         z.object({
-          customerEmail: z.string().email(),
+          // Email optional for Kenyan CoD/WhatsApp shoppers; empty string allowed
+          customerEmail: z.union([z.string().email(), z.literal("")]),
           customerName: z.string().min(1),
-          customerPhone: z.string().optional(),
+          customerPhone: z.string().min(9),
           shippingAddress: z.string().min(1),
           shippingCity: z.string().optional(),
           shippingPostalCode: z.string().optional(),
@@ -184,6 +186,17 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return getOrderById(input.id);
+      }),
+
+    track: publicProcedure
+      .input(
+        z.object({
+          orderNumber: z.string().min(3).max(80),
+          phone: z.string().min(9).max(20),
+        })
+      )
+      .query(async ({ input }) => {
+        return trackOrderByNumberAndPhone(input.orderNumber, input.phone);
       }),
 
     /** List all orders (admin only). For admin panel to load and display orders. */

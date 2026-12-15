@@ -90,15 +90,18 @@ export default function ProductCard({
     ? buildSrcSet(cardImageSrc, isSmall ? [160, 240, 320, 400] : [240, 360, 480, 640])
     : undefined;
 
-  const stockLabel = (() => {
+  const stockText = (() => {
+    if (!product.inStock) return "Out of stock";
     const sq = product.stockQuantity;
     const sc = product.stockCount;
-    if (typeof sq === "number" && Number.isFinite(sq) && sq >= 0) return ` (${sq})`;
-    if (sc != null) {
-      const n = parseInt(String(sc), 10);
-      if (!Number.isNaN(n) && n >= 0) return ` (${n})`;
+    let n: number | null = null;
+    if (typeof sq === "number" && Number.isFinite(sq) && sq >= 0) n = sq;
+    else if (sc != null) {
+      const parsed = parseInt(String(sc), 10);
+      if (!Number.isNaN(parsed) && parsed >= 0) n = parsed;
     }
-    return "";
+    if (n != null && n > 0 && n <= 5) return `Only ${n} left`;
+    return "In stock";
   })();
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -120,7 +123,7 @@ export default function ProductCard({
       <CardContent className="p-0 flex flex-col flex-1 min-h-0 h-full">
         <Link href={`/product/${product.id}`} className="block min-w-0 flex-shrink-0">
           <div
-            className={`relative w-full ${isSmall ? "aspect-square" : "aspect-[4/5]"} overflow-hidden bg-gray-50 cursor-pointer`}
+            className="relative w-full aspect-square overflow-hidden bg-gray-50 cursor-pointer"
           >
             {cardImageSrc ? (
               <>
@@ -213,7 +216,7 @@ export default function ProductCard({
               product.inStock ? "text-green-600" : "text-red-600"
             } ${isSmall ? "text-[11px]" : "text-xs"}`}
           >
-            {product.inStock ? `In stock${stockLabel}` : "Out of stock"}
+            {stockText}
           </p>
 
           <div className="mt-auto pt-1">

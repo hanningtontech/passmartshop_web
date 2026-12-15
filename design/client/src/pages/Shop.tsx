@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { ChevronRight, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,17 +10,25 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
 import { INLINE_SHOP_BANNER } from "@/config/promotions";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import {
+  computeRankScore,
+  rootCategories,
+  useCategoriesCatalog,
+  useProductsCatalog,
+} from "@/hooks/useCatalog";
 
 const SORT_OPTIONS = [
-  { value: "rating", label: "Popularity" },
+  { value: "recommended", label: "Recommended" },
+  { value: "bestselling", label: "Best selling" },
   { value: "newest", label: "Newest" },
   { value: "price_asc", label: "Price: Low → High" },
   { value: "price_desc", label: "Price: High → Low" },
+  { value: "discount", label: "Biggest discount" },
 ] as const;
+
+type SortBy = (typeof SORT_OPTIONS)[number]["value"];
 
 const PRODUCT_GRID =
   "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4";
@@ -42,7 +50,7 @@ export default function Shop() {
     search: "",
     minPrice: undefined as number | undefined,
     maxPrice: undefined as number | undefined,
-    sortBy: "newest" as "price_asc" | "price_desc" | "newest" | "rating",
+    sortBy: "recommended" as SortBy,
     inStockOnly: false,
     isNewOnly: false,
     onSaleOnly: false,
@@ -50,12 +58,46 @@ export default function Shop() {
 
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
-  const [categories, setCategories] = useState<any[]>([]);
-  /** All categories by id (for building category path in search) */
-  const [allCategoriesById, setAllCategoriesById] = useState<Record<string, { id: string; name: string; parentId?: string | null }>>({});
-  const [allProducts, setAllProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const {
+    data: catalogProducts,
+    isLoading: productsLoading,
+    isError: productsError,
+    error: productsErr,
+    refetch: refetchProducts,
+  } = useProductsCatalog();
+  const {
+    data: catalogCategories,
+    isLoading: catsLoading,
+    isError: catsError,
+    error: catsErr,
+    refetch: refetchCategories,
+  } = useCategoriesCatalog();
+
+  const loading = productsLoading || catsLoading;
+  const loadError =
+    productsError || catsError
+      ? (productsErr as Error)?.message ||
+        (catsErr as Error)?.message ||
+        "Failed to load products"
+      : null;
+
+  const allProducts = catalogProducts ?? [];
+  const categories = useMemo(
+    () => rootCategories(catalogCategories ?? []),
+    [catalogCategories]
+  );
+  const allCategoriesById = useMemo(() => {
+    const byId: Record<
+      string,
+      { id: string; name: string; parentId?: string | null }
+    > = {};
+    for (const c of catalogCategories ?? []) {
+      byId[c.id] = { id: c.id, name: (c.name as string) || "", parentId: c.parentId };
+    }
+    return byId;
+  }, [catalogCategories]);
 
   // Derived pricing helper to keep filtering & sorting consistent with ProductCard
   const getProductPrice = (product: any) => {
@@ -67,92 +109,127 @@ export default function Shop() {
     return 0;
   };
 
-  useEffect(() => {
-    setLoadError(null);
-    async function load() {
-      try {
-        const [categoriesSnap, productsSnap] = await Promise.all([
-          getDocs(collection(db, "categories")),
-          getDocs(collection(db, "products")),
-        ]);
-
-        const allCats = categoriesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as any));
-        const byId: Record<string, { id: string; name: string; parentId?: string | null }> = {};
-        allCats.forEach((c: any) => {
-          byId[c.id] = { id: c.id, name: c.name || "", parentId: c.parentId };
-        });
-        setAllCategoriesById(byId);
-
-        const rootCats = allCats
-          .filter(
-            (c: any) =>
-              (c.active !== false && (c.isActive === undefined || c.isActive !== false)) &&
-              (c.parentId === null || c.parentId === undefined)
-          )
-          .sort(
-            (a: any, b: any) =>
-              (Number(a.displayOrder) ?? 999) - (Number(b.displayOrder) ?? 999)
-          );
-        setCategories(rootCats);
-
-        const prods = productsSnap.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setAllProducts(prods);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to load products";
-        setLoadError(message);
-        setAllProducts([]);
-        setCategories([]);
-        setAllCategoriesById({});
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    load();
-  }, []);
-
-  // Apply URL params (?category=slug, ?search=query) once categories are loaded
+  // Apply URL params (?category=&search=&sort=&page=&…) once categories are ready
   useEffect(() => {
     const params = new URLSearchParams(searchString || "");
-    const categorySlug = params.get("category");
-    const searchParam = params.get("search");
-    if (categories.length > 0 && categorySlug) {
-      const bySlug = categories.find(
-        (c: any) => (c.slug || c.id) === categorySlug
-      );
-      if (bySlug) {
-        setFilters((prev) =>
-          prev.categoryId === bySlug.id ? prev : { ...prev, categoryId: bySlug.id }
-        );
-      }
+    if (params.get("focus") === "search") {
+      setTimeout(() => searchInputRef.current?.focus(), 50);
     }
-    if (searchParam != null && searchParam !== "") {
-      setFilters((prev) =>
-        prev.search === searchParam ? prev : { ...prev, search: searchParam }
-      );
+    const categorySlug = params.get("category");
+    const searchParam = params.get("search") ?? "";
+    const sortParam = params.get("sort");
+    const pageParam = params.get("page");
+    const minPriceParam = params.get("minPrice");
+    const maxPriceParam = params.get("maxPrice");
+    const inStockParam = params.get("inStock");
+    const isNewParam = params.get("new");
+    const onSaleParam = params.get("sale");
+
+    const validSort = SORT_OPTIONS.some((o) => o.value === sortParam)
+      ? (sortParam as typeof filters.sortBy)
+      : undefined;
+
+    setFilters((prev) => {
+      let categoryId = prev.categoryId;
+      if (categories.length > 0) {
+        if (categorySlug) {
+          const bySlug = categories.find(
+            (c: any) => (c.slug || c.id) === categorySlug
+          );
+          categoryId = bySlug?.id;
+        } else {
+          categoryId = undefined;
+        }
+      }
+      return {
+        ...prev,
+        categoryId,
+        search: searchParam,
+        sortBy: validSort ?? "recommended",
+        minPrice:
+          minPriceParam != null && minPriceParam !== ""
+            ? parseInt(minPriceParam, 10) || undefined
+            : undefined,
+        maxPrice:
+          maxPriceParam != null && maxPriceParam !== ""
+            ? parseInt(maxPriceParam, 10) || undefined
+            : undefined,
+        inStockOnly: inStockParam === "1",
+        isNewOnly: isNewParam === "1",
+        onSaleOnly: onSaleParam === "1",
+      };
+    });
+
+    if (pageParam != null && pageParam !== "") {
+      const p = Math.max(0, (parseInt(pageParam, 10) || 1) - 1);
+      setPage(p);
+    } else {
+      setPage(0);
     }
   }, [categories, searchString]);
 
+  const buildShopSearch = (next: {
+    filters: typeof filters;
+    page: number;
+  }) => {
+    const params = new URLSearchParams();
+    const { filters: f, page: p } = next;
+    if (f.search.trim()) params.set("search", f.search.trim());
+    if (f.categoryId) {
+      const cat = categories.find((c: any) => c.id === f.categoryId);
+      params.set("category", (cat?.slug || cat?.id || f.categoryId) as string);
+    }
+    if (f.sortBy && f.sortBy !== "recommended") params.set("sort", f.sortBy);
+    if (f.minPrice != null) params.set("minPrice", String(f.minPrice));
+    if (f.maxPrice != null) params.set("maxPrice", String(f.maxPrice));
+    if (f.inStockOnly) params.set("inStock", "1");
+    if (f.isNewOnly) params.set("new", "1");
+    if (f.onSaleOnly) params.set("sale", "1");
+    if (p > 0) params.set("page", String(p + 1));
+    const qs = params.toString();
+    const base = isHomePath ? "/" : "/shop";
+    return qs ? `${base}?${qs}` : base;
+  };
+
+  const pushShopUrl = (nextFilters: typeof filters, nextPage: number) => {
+    const href = buildShopSearch({ filters: nextFilters, page: nextPage });
+    const current = `${location}${searchString ? `?${searchString.replace(/^\?/, "")}` : ""}`;
+    // Normalize comparison
+    const currentPath = `${location.split("?")[0]}${searchString ? `?${searchString.replace(/^\?/, "")}` : ""}`;
+    if (href !== currentPath && href !== current) {
+      setLocation(href);
+    }
+  };
+
   const handleFilterChange = (key: string, value: any) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    const next = { ...filters, [key]: value };
+    setFilters(next);
     setPage(0);
+    pushShopUrl(next, 0);
   };
 
   const handleResetFilters = () => {
-    setFilters({
-      categoryId: undefined,
+    const next = {
+      categoryId: undefined as string | undefined,
       search: "",
-      minPrice: undefined,
-      maxPrice: undefined,
-      sortBy: "newest",
+      minPrice: undefined as number | undefined,
+      maxPrice: undefined as number | undefined,
+      sortBy: "recommended" as const,
       inStockOnly: false,
       isNewOnly: false,
       onSaleOnly: false,
-    });
+    };
+    setFilters(next);
     setPage(0);
+    pushShopUrl(next, 0);
+  };
+
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage);
+    pushShopUrl(filters, nextPage);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+    }
   };
 
   // Build category path (root → … → leaf) for search: categories as search tags (SHOP_UPDATE_GUIDE)
@@ -230,23 +307,43 @@ export default function Shop() {
     .sort((a, b) => {
       const priceA = getProductPrice(a);
       const priceB = getProductPrice(b);
+      const toMillis = (v: unknown): number => {
+        if (v == null) return 0;
+        if (typeof v === "number") return v;
+        if (typeof (v as { toDate?: () => Date }).toDate === "function") {
+          return (v as { toDate: () => Date }).toDate().getTime();
+        }
+        if (typeof (v as { seconds?: number }).seconds === "number") {
+          return (v as { seconds: number }).seconds * 1000;
+        }
+        const d = new Date(v as string);
+        return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+      };
+      const discountOf = (p: any) => {
+        const compare =
+          p.compareAtPrice ??
+          (p.originalPrice ? parseFloat(p.originalPrice) : null);
+        if (compare == null) return 0;
+        const price = getProductPrice(p);
+        if (Number(compare) <= price) return 0;
+        return (Number(compare) - price) / Number(compare);
+      };
 
-      if (filters.sortBy === "price_asc") {
-        return priceA - priceB;
+      if (filters.sortBy === "price_asc") return priceA - priceB;
+      if (filters.sortBy === "price_desc") return priceB - priceA;
+      if (filters.sortBy === "bestselling") {
+        const soldA = typeof a.soldCount === "number" ? a.soldCount : 0;
+        const soldB = typeof b.soldCount === "number" ? b.soldCount : 0;
+        return soldB - soldA;
       }
-      if (filters.sortBy === "price_desc") {
-        return priceB - priceA;
+      if (filters.sortBy === "discount") {
+        return discountOf(b) - discountOf(a);
       }
-      if (filters.sortBy === "rating") {
-        const ratingA = typeof a.rating === "number" ? a.rating : 0;
-        const ratingB = typeof b.rating === "number" ? b.rating : 0;
-        return ratingB - ratingA;
+      if (filters.sortBy === "newest") {
+        return toMillis(b.createdAt) - toMillis(a.createdAt);
       }
-
-      // "newest" – try to sort by createdAt if present, otherwise leave as-is
-      const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return createdB - createdA;
+      // recommended (default): rankScore, in-stock first via score penalty
+      return computeRankScore(b) - computeRankScore(a);
     });
 
   const totalProducts = filteredAndSorted.length;
@@ -260,10 +357,22 @@ export default function Shop() {
     <div className="min-h-screen bg-background">
       {loadError && (
         <div className="container mx-auto px-4 py-4">
-          <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-3">
-            <p className="font-medium">Could not load products</p>
-            <p className="text-sm mt-1">{loadError}</p>
-            <p className="text-sm mt-2">Check that the shop uses the same Firebase project as the admin (see .env VITE_FIREBASE_*) and that Firestore allows read access to the &quot;products&quot; and &quot;categories&quot; collections.</p>
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <p className="font-medium">We couldn&apos;t load products</p>
+              <p className="text-sm mt-1">Check your connection and try again.</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 border-amber-300"
+              onClick={() => {
+                void refetchProducts();
+                void refetchCategories();
+              }}
+            >
+              Retry
+            </Button>
           </div>
         </div>
       )}
@@ -565,6 +674,16 @@ export default function Shop() {
           </Sheet>
 
           <div className="flex-1 min-w-0">
+            <div className="md:hidden mb-3">
+              <input
+                ref={searchInputRef}
+                type="search"
+                placeholder="Search products…"
+                value={filters.search}
+                onChange={(e) => handleFilterChange("search", e.target.value)}
+                className="w-full h-11 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-3 mb-4 md:mb-6">
               <Button
                 variant="outline"
@@ -656,7 +775,7 @@ export default function Shop() {
                 <div className="flex justify-center gap-4 mt-12">
                   <Button
                     variant="outline"
-                    onClick={() => setPage(Math.max(0, page - 1))}
+                    onClick={() => goToPage(Math.max(0, page - 1))}
                     disabled={page === 0}
                   >
                     Previous
@@ -666,7 +785,7 @@ export default function Shop() {
                   </div>
                   <Button
                     variant="outline"
-                    onClick={() => setPage(page + 1)}
+                    onClick={() => goToPage(page + 1)}
                     disabled={!hasNextPage}
                   >
                     Next

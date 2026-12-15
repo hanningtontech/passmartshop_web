@@ -202,9 +202,11 @@ export default function Cart() {
                   <span className="text-gray-600">Subtotal</span>
                   <span className="font-semibold">KSh {formatCurrency(totalPrice)}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-gray-600">Shipping</span>
-                  <span className="font-semibold">Calculated at checkout</span>
+                  <span className="font-semibold text-right text-sm sm:text-base">
+                    Free in Nairobi &amp; Thika
+                  </span>
                 </div>
                 {TAX_RATE > 0 && (
                   <div className="flex justify-between">
@@ -224,7 +226,7 @@ export default function Cart() {
               </div>
 
               <Button
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white mb-3"
+                className="hidden sm:inline-flex w-full bg-orange-500 hover:bg-orange-600 text-white mb-3"
                 onClick={() => setLocation("/checkout")}
               >
                 Proceed to Checkout
@@ -242,6 +244,24 @@ export default function Cart() {
           </div>
         </div>
       </div>
+
+      {/* Sticky checkout CTA on phones */}
+      <div className="sm:hidden fixed bottom-14 inset-x-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur px-4 py-3">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <span className="text-sm text-gray-600">Total</span>
+          <span className="font-bold text-orange-600">
+            KSh {formatCurrency(totalPrice * (1 + TAX_RATE))}
+          </span>
+        </div>
+        <Button
+          className="w-full h-11 bg-orange-500 hover:bg-orange-600 text-white"
+          onClick={() => setLocation("/checkout")}
+        >
+          Proceed to Checkout
+          <ArrowRight className="ml-2 h-4 w-4" />
+        </Button>
+      </div>
+      <div className="sm:hidden h-36" aria-hidden />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, ReactNode, useRef } from "react";
+import { useState, useEffect, ReactNode, useRef, useMemo } from "react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import {
   Search,
@@ -16,11 +16,17 @@ import { useCart } from "@/contexts/CartContext";
 import { useProductTags } from "@/hooks/useProductTags";
 import { useBehavior } from "@/contexts/BehaviorContext";
 import FlashSaleStrip from "@/components/FlashSaleStrip";
+import MobileBottomNav from "@/components/MobileBottomNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { UiProvider } from "@/contexts/UiContext";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, limit, query } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { STORE_ADDRESS, STORE_EMAIL, STORE_PHONE } from "@/config/site";
+import {
+  rootCategories,
+  useCategoriesCatalog,
+  useProductsCatalog,
+} from "@/hooks/useCatalog";
 
 const MAX_TAGS = 20;
 
@@ -43,9 +49,6 @@ export default function Layout({ children }: LayoutProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [hideFeatures, setHideFeatures] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(false);
-  const [categoryImagesById, setCategoryImagesById] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState(() => {
     const params = new URLSearchParams(searchString || "");
     return params.get("search") || "";
@@ -53,6 +56,26 @@ export default function Layout({ children }: LayoutProps) {
   const [location, setLocation] = useLocation();
   const { totalItems } = useCart();
   const { tags: productTags, loading: tagsLoading } = useProductTags();
+  const { data: catalogCategories, isLoading: categoriesLoading } = useCategoriesCatalog();
+  const { data: catalogProducts } = useProductsCatalog();
+  const categories = useMemo(
+    () => rootCategories(catalogCategories ?? []),
+    [catalogCategories]
+  );
+  const categoryImagesById = useMemo(() => {
+    const next: Record<string, string> = {};
+    for (const c of catalogCategories ?? []) {
+      const own = (c.image || c.imageUrl) as string | undefined;
+      if (own) next[c.id] = own;
+    }
+    for (const data of catalogProducts ?? []) {
+      const categoryId = data.categoryId != null ? String(data.categoryId) : "";
+      const img = Array.isArray(data.images) ? (data.images[0] as string) : undefined;
+      if (!categoryId || !img || next[categoryId]) continue;
+      next[categoryId] = img;
+    }
+    return next;
+  }, [catalogCategories, catalogProducts]);
   const { recordSearch, recentSearches } = useBehavior();
   const [displayTags, setDisplayTags] = useState<string[]>([]);
   const [productPageTagsLoading, setProductPageTagsLoading] = useState(false);
@@ -62,8 +85,6 @@ export default function Layout({ children }: LayoutProps) {
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
   const hideRef = useRef(false);
-  const tagsAutoScrollRef = useRef<HTMLDivElement | null>(null);
-  const tagsAutoPausedRef = useRef(false);
 
   // Product page tags: use the current product's tags (changes automatically with route id).
   useEffect(() => {
@@ -129,75 +150,6 @@ export default function Layout({ children }: LayoutProps) {
     productTags,
     recentSearches,
   ]);
-
-  useEffect(() => {
-    const el = tagsAutoScrollRef.current;
-    if (!el) return;
-    if (tagsLoading) return;
-    if (displayTags.length < 6) return;
-
-    let raf = 0;
-    let lastTs = 0;
-    const pxPerSecond = 24; // gentle auto-scroll
-
-    const tick = (ts: number) => {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(64, ts - lastTs);
-      lastTs = ts;
-
-      if (!tagsAutoPausedRef.current) {
-        el.scrollLeft += (pxPerSecond * dt) / 1000;
-        const max = el.scrollWidth - el.clientWidth;
-        if (max > 0 && el.scrollLeft >= max - 1) {
-          el.scrollLeft = 0;
-        }
-      }
-
-      raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [displayTags, tagsLoading]);
-
-  useEffect(() => {
-    async function loadCategories() {
-      setCategoriesLoading(true);
-      try {
-        const snap = await getDocs(collection(db, "categories"));
-        const all = snap.docs
-          .map((doc) => ({ id: doc.id, ...doc.data() }))
-          .filter(
-            (c: any) =>
-              (c.active !== false &&
-                (c.isActive === undefined || c.isActive !== false)) &&
-              (c.parentId === null || c.parentId === undefined)
-          )
-          .sort(
-            (a: any, b: any) =>
-              (Number(a.displayOrder) ?? 999) - (Number(b.displayOrder) ?? 999)
-          );
-        setCategories(all);
-
-        // Fetch a sample of products and use the first image we find per category.
-        // This avoids N queries (one per category) while keeping the drawer fast.
-        const productsSnap = await getDocs(query(collection(db, "products"), limit(250)));
-        const next: Record<string, string> = {};
-        for (const docSnap of productsSnap.docs) {
-          const data: any = docSnap.data();
-          const categoryId = data.categoryId != null ? String(data.categoryId) : "";
-          const img = Array.isArray(data.images) ? data.images[0] : undefined;
-          if (!categoryId || !img) continue;
-          if (next[categoryId]) continue;
-          next[categoryId] = img;
-        }
-        setCategoryImagesById(next);
-      } finally {
-        setCategoriesLoading(false);
-      }
-    }
-    loadCategories();
-  }, []);
 
   // Ensure each route load starts at the top (e.g. when navigating from buttons/links)
   useEffect(() => {
@@ -413,14 +365,8 @@ export default function Layout({ children }: LayoutProps) {
           {(tagsLoading || displayTags.length > 0) && (
             <div className="container mx-auto px-4 py-2 border-t border-gray-100">
               <div
-                ref={tagsAutoScrollRef}
                 className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide"
-                onMouseEnter={() => { tagsAutoPausedRef.current = true; }}
-                onMouseLeave={() => { tagsAutoPausedRef.current = false; }}
-                onPointerDown={() => { tagsAutoPausedRef.current = true; }}
-                onPointerUp={() => { tagsAutoPausedRef.current = false; }}
-                onTouchStart={() => { tagsAutoPausedRef.current = true; }}
-                onTouchEnd={() => { tagsAutoPausedRef.current = false; }}
+                aria-label="Product tags"
               >
                 {tagsLoading ? (
                   <span className="flex-shrink-0 text-xs text-gray-500">Loading tags…</span>
@@ -713,6 +659,20 @@ export default function Layout({ children }: LayoutProps) {
           </div>
         </div>
       </footer>
+
+      {/* Floating WhatsApp — above bottom nav / sticky bars on phones */}
+      <a
+        href={`https://wa.me/${STORE_PHONE.replace(/^0/, "254")}`}
+        target="_blank"
+        rel="noreferrer"
+        className="fixed bottom-32 right-3 z-50 md:bottom-6 md:right-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-600 text-white shadow-lg hover:bg-green-700 transition print:hidden"
+        aria-label="Chat on WhatsApp"
+      >
+        <MessageCircle className="h-6 w-6" />
+      </a>
+
+      <MobileBottomNav />
+      <div className="md:hidden h-14 print:hidden" aria-hidden />
     </div>
   );
 }

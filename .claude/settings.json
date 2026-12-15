@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "../passmartshob_web_admin",
+      "design",
+      "passmartshop-admin-modern-ui",
+      "images samples"
+    ]
+  }
+}

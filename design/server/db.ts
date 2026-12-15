@@ -374,6 +374,57 @@ export async function getOrderById(id: number) {
   };
 }
 
+function normalizeKenyaPhone(raw: string): string {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (digits.startsWith("254") && digits.length >= 12) return digits.slice(-9);
+  if (digits.startsWith("0") && digits.length >= 10) return digits.slice(-9);
+  return digits.slice(-9);
+}
+
+/** Public track: order number + phone (last 9 digits must match). */
+export async function trackOrderByNumberAndPhone(orderNumber: string, phone: string) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const num = orderNumber.trim();
+  if (!num) return null;
+
+  const rows = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.orderNumber, num))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+
+  const order = rows[0];
+  const want = normalizeKenyaPhone(phone);
+  const have = normalizeKenyaPhone(order.customerPhone || "");
+  if (!want || want.length < 9 || want !== have) return null;
+
+  const items = await db
+    .select()
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id));
+
+  return {
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    paymentMethod: order.paymentMethod,
+    customerName: order.customerName,
+    shippingCity: order.shippingCity,
+    shippingAddress: order.shippingAddress,
+    total: order.total,
+    createdAt: order.createdAt,
+    items: items.map((i) => ({
+      productName: i.productName,
+      quantity: i.quantity,
+      price: i.price,
+    })),
+  };
+}
+
 export async function getOrdersByUserId(userId: number) {
   const db = await getDb();
   if (!db) return [];
