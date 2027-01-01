@@ -16,6 +16,7 @@ import {
   getOrdersByUserId,
   getAllOrders,
   updateOrderStatus,
+  trackOrderByNumberAndPhone,
 } from "./db";
 
 export const appRouter = router({
@@ -124,9 +125,10 @@ export const appRouter = router({
     create: publicProcedure
       .input(
         z.object({
-          customerEmail: z.string().email(),
+          // Email optional for Kenyan CoD/WhatsApp shoppers; empty string allowed
+          customerEmail: z.union([z.string().email(), z.literal("")]),
           customerName: z.string().min(1),
-          customerPhone: z.string().optional(),
+          customerPhone: z.string().min(9),
           shippingAddress: z.string().min(1),
           shippingCity: z.string().optional(),
           shippingPostalCode: z.string().optional(),
@@ -134,7 +136,21 @@ export const appRouter = router({
           items: z.array(
             z.object({
               productId: z.union([z.number(), z.string()]).transform((v) => (typeof v === "string" ? parseInt(v, 10) || 0 : Number(v) || 0)),
-              variantId: z.number().optional(),
+              // Cart/Firestore often send string/timestamp IDs. MySQL orderItems.variantId
+              // is INT (±2^31-1); drop values that would overflow (keep name/sku on the line).
+              variantId: z
+                .union([z.number(), z.string(), z.null()])
+                .optional()
+                .transform((v) => {
+                  if (v == null || v === "") return undefined;
+                  const n =
+                    typeof v === "number" ? v : Number.parseInt(String(v), 10);
+                  if (!Number.isFinite(n)) return undefined;
+                  if (n > 2147483647 || n < -2147483648) return undefined;
+                  return n;
+                }),
+              variantName: z.string().optional(),
+              variantSku: z.string().optional(),
               productName: z.string(),
               quantity: z.number().min(1),
               price: z.number().min(0),
@@ -180,10 +196,24 @@ export const appRouter = router({
         };
       }),
 
-    getById: publicProcedure
+    /** Orders hold names, phones and addresses: only the owner of the order or an admin may read one. */
+    getById: protectedProcedure
       .input(z.object({ id: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const order = await getOrderById(input.id);
+        if (!order || (ctx.user.role !== "admin" && order.userId !== ctx.user.id)) return null;
+        return order;
+      }),
+
+    track: publicProcedure
+      .input(
+        z.object({
+          orderNumber: z.string().min(3).max(80),
+          phone: z.string().min(9).max(20),
+        })
+      )
       .query(async ({ input }) => {
-        return getOrderById(input.id);
+        return trackOrderByNumberAndPhone(input.orderNumber, input.phone);
       }),
 
     /** List all orders (admin only). For admin panel to load and display orders. */

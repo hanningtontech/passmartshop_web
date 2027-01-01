@@ -58,7 +58,7 @@ async function main() {
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
   const snap = await getDocs(collection(db, "products"));
-  const productIds = snap.docs.map((d) => d.id).sort();
+  const productIds = snap.docs.filter((d) => d.data().hidden !== true).map((d) => d.id).sort();
 
   const urls: string[] = [];
   for (const p of staticPaths) {
@@ -87,7 +87,7 @@ ${urls.join("\n")}
   console.log(`Wrote ${out} (${staticPaths.length + productIds.length} URLs, ${productIds.length} products)`);
 }
 
-main().catch((err) => {
+main().then(() => process.exit(0)).catch((err) => {
   console.error(err);
   process.exit(1);
 });

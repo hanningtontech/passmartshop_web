@@ -3,38 +3,78 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Public product catalog
-    match /categories/{doc} {
-      allow read: if true;
-      allow write: if true;
+    // The admin is the Firebase account with the custom claim role=admin.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.get('role', '') == 'admin';
     }
 
-    match /products/{doc} {
+    // What every visitor may see, and only the admin may change
+    match /products/{id} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
+    }
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /productTypes/{id=**} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    // User profiles, keyed by auth UID
+    // Shop design (shop), ads (ads). "previous" is the admin's copy for Undo.
+    match /settings/{id} {
+      allow read: if id in ['shop', 'ads'] || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Customer profiles, keyed by auth UID
     match /users/{userId} {
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isAdmin();
     }
 
-    // Orders mirrored from the storefront for admin
+    // Orders hold names, phones and addresses. Anyone can place one (guest checkout);
+    // only the admin, or the signed-in customer who placed it, can read it.
     match /orders/{orderId} {
-      // Allow anyone (even guests) to place an order
-      allow create: if true;
-
-      // Allow authenticated customers to read/update their own orders
-      allow read, update, delete: if
-        request.auth != null &&
-        request.auth.uid == resource.data.userId;
+      allow create: if validOrder(request.resource.data);
+      allow read: if isAdmin() || (request.auth != null && resource.data.get('userId', null) == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+    function validOrder(o) {
+      return o.customerName is string && o.customerName.size() > 0 && o.customerName.size() < 200
+        && o.customerPhone is string && o.customerPhone.size() >= 9 && o.customerPhone.size() < 30
+        && o.items is list && o.items.size() > 0 && o.items.size() <= 100
+        && o.total is number && o.total >= 0
+        && o.status == 'pending'
+        && o.paymentStatus in ['pending', 'awaiting_verification']
+        && o.createdAt == request.time
+        && (o.get('userId', null) == null || (request.auth != null && o.userId == request.auth.uid));
     }
 
-    // Default deny for anything not explicitly matched above
+    // The step of an order, without any personal details. The order number is the key.
+    match /tracking/{orderNumber} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if validReview(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+    function validReview(r) {
+      return r.keys().hasOnly(['productId', 'rating', 'comment', 'authorName', 'userId', 'createdAt'])
+        && r.productId is string && exists(/databases/$(database)/documents/products/$(r.productId))
+        && r.rating is int && r.rating >= 1 && r.rating <= 5
+        && r.comment is string && r.comment.size() <= 2000
+        && r.authorName is string && r.authorName.size() > 0 && r.authorName.size() <= 60
+        && (r.userId == null || (request.auth != null && r.userId == request.auth.uid))
+        && r.createdAt == request.time;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
-

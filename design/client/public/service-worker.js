@@ -1,7 +1,7 @@
 // Cache-first for static assets and images; supports back/forward and faster revisits.
-const STATIC_CACHE = "static-v1";
+const STATIC_CACHE = "static-v2";
 
-const STATIC_ASSETS = ["/", "/index.html", "/favicon.svg", "/favicon.png"];
+const STATIC_ASSETS = ["/favicon.svg", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,6 +37,8 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
+          // A missing file is answered with the home page; never keep that as a script or picture.
+          if (!response.ok || (response.headers.get("content-type") || "").includes("text/html")) return response;
           const copy = response.clone();
           caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           return response;

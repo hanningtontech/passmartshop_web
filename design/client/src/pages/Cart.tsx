@@ -1,246 +1,80 @@
-import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Trash2, ShoppingBag, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import AdSlot from "@/components/store/Ads";
+import Picture from "@/components/store/Picture";
+import ProductRow, { SectionTitle } from "@/components/store/ProductRow";
 import { useCart } from "@/contexts/CartContext";
-import { TAX_RATE } from "@/config/checkout";
-import { formatCurrency } from "@/lib/imageUtils";
+import { useStore } from "@/contexts/SettingsContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useShopData } from "@/hooks/useShopData";
+import { formatCurrency } from "@/lib/imageUtils";
 
 export default function Cart() {
-  const [, setLocation] = useLocation();
-  const { items, removeFromCart, updateQuantity, totalPrice, clearCart } =
-    useCart();
+  const [, go] = useLocation();
+  const { settings } = useStore();
+  const shop = useShopData();
+  const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
+  usePageMeta({ title: "Shopping Cart", description: "Your Passmartshop shopping cart.", canonicalPath: "/cart", robots: "noindex, nofollow" });
 
-  usePageMeta({
-    title: "Shopping Cart",
-    description: "Your Passmartshop shopping cart.",
-    canonicalPath: "/cart",
-    robots: "noindex, nofollow",
-  });
-
-  useEffect(() => {
-    // Ensure cart opens from the top (SPA nav can preserve scroll position)
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, []);
-
-  if (items.length === 0) {
+  if (!items.length) {
+    const ideas = shop.pick("bestsellers", { limit: 10 });
     return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-12">
-          <h1 className="text-4xl font-bold mb-8">Shopping Cart</h1>
-
-          <div className="text-center py-12">
-            <ShoppingBag className="h-16 w-16 mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600 text-lg mb-8">Your cart is empty</p>
-            <Link href="/shop">
-              <Button className="bg-orange-500 hover:bg-orange-600 text-white">
-                Continue Shopping
-              </Button>
-            </Link>
-          </div>
+      <div className="container py-8 md:py-12">
+        <div className="rounded-3xl border border-stone-200 bg-white p-8 text-center md:p-14">
+          <ShoppingCart className="mx-auto h-12 w-12 text-orange-600" />
+          <h1 className="mt-4 text-2xl font-bold sm:text-2xl md:text-3xl">Your cart is empty</h1>
+          <Link href="/shop" className="mt-6 inline-flex h-12 items-center rounded-xl bg-orange-600 px-7 font-semibold text-white hover:bg-orange-700">Start shopping</Link>
         </div>
+        {ideas.length > 0 && <div className="mt-10"><SectionTitle title="Best sellers" link="/shop?sort=bestselling" /><ProductRow products={ideas} /></div>}
       </div>
     );
   }
 
+  const step = "flex h-11 w-11 items-center justify-center text-stone-800 hover:text-orange-700";
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-12">
-        <h1 className="text-4xl font-bold mb-8">Shopping Cart</h1>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Cart Items */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              {/* Header (desktop/tablet only) */}
-              <div className="hidden md:grid grid-cols-12 gap-4 p-6 bg-gray-50 border-b font-semibold text-sm">
-                <div className="col-span-5">Product</div>
-                <div className="col-span-2 text-center">Quantity</div>
-                <div className="col-span-2 text-right">Price</div>
-                <div className="col-span-3 text-right">Total</div>
-              </div>
-
-              {/* Items */}
-              {items.map((item) => {
-                const price = parseFloat(item.basePrice);
-                const itemTotal = price * item.quantity;
-
-                return (
-                  <div
-                    key={item.id}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 md:p-6 border-b items-start md:items-center hover:bg-gray-50 transition"
-                  >
-                    {/* Product */}
-                    <div className="md:col-span-5 flex gap-3">
-                      {item.images && item.images.length > 0 ? (
-                        <img
-                          src={item.images[0]}
-                          alt={item.name}
-                          className="w-20 h-20 object-cover rounded-lg"
-                        />
-                      ) : (
-                        <div className="w-20 h-20 bg-gray-200 rounded-lg" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold line-clamp-2 text-sm">
-                          {item.name}
-                        </h3>
-                        {(item.variantName != null && item.variantName !== "") && (
-                          <p className="text-sm text-gray-600">
-                            {item.variantName}
-                            {item.variantSku ? ` · ${item.variantSku}` : ""}
-                          </p>
-                        )}
-                        <p className="hidden md:block text-sm text-gray-600">
-                          KSh {formatCurrency(price)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Quantity (desktop) */}
-                    <div className="hidden md:block md:col-span-2">
-                      <div className="flex items-center justify-center gap-2 border border-gray-300 rounded-lg w-fit mx-auto text-sm">
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.id, item.quantity - 1, item.variantId)
-                          }
-                          className="px-2 py-1 hover:bg-gray-100"
-                        >
-                          −
-                        </button>
-                        <span className="px-3 py-1">{item.quantity}</span>
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.id, item.quantity + 1, item.variantId)
-                          }
-                          className="px-2 py-1 hover:bg-gray-100"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Price (desktop) */}
-                    <div className="hidden md:block md:col-span-2 text-right text-sm">
-                      KSh {formatCurrency(price)}
-                    </div>
-
-                    {/* Total & Remove (desktop) */}
-                    <div className="hidden md:flex md:col-span-3 items-center justify-between">
-                      <span className="font-semibold text-sm">
-                        KSh {formatCurrency(itemTotal)}
+    <div className="container py-5 md:py-10">
+      <h1 className="mb-5 text-2xl font-bold tracking-tight sm:text-2xl md:text-4xl">Your cart</h1>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+        <ul className="h-fit divide-y divide-stone-200 rounded-3xl border border-stone-200 bg-white px-4 md:px-6">
+          {items.map((item) => {
+            const price = Number(item.basePrice) || 0;
+            return (
+              <li key={`${item.id}_${item.variantId ?? ""}`} className="flex gap-3 py-4 md:gap-5 md:py-5">
+                <Link href={`/product/${item.id}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-100 md:h-28 md:w-28"><Picture src={item.images?.[0]} alt="" className="h-full w-full object-cover" /></Link>
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                  <div>
+                    <Link href={`/product/${item.id}`} className="line-clamp-2 text-sm font-semibold leading-snug text-stone-900 hover:text-orange-700 md:text-base">{item.name}</Link>
+                    {item.variantName && <span className="text-sm text-stone-600">{item.variantName}</span>}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center">
+                      <span className="inline-flex items-center rounded-xl border border-stone-300">
+                        <button type="button" onClick={() => updateQuantity(item.id, item.quantity - 1, item.variantId)} disabled={item.quantity <= 1} className={`${step} disabled:opacity-35`} aria-label="One less"><Minus className="h-4 w-4" /></button>
+                        <b className="min-w-6 text-center tabular-nums">{item.quantity}</b>
+                        <button type="button" onClick={() => updateQuantity(item.id, item.quantity + 1, item.variantId)} className={step} aria-label="One more"><Plus className="h-4 w-4" /></button>
                       </span>
-                      <button
-                        onClick={() => removeFromCart(item.id, item.variantId)}
-                        className="text-red-500 hover:text-red-700 transition"
-                      >
-                        <Trash2 className="h-5 w-5" />
-                      </button>
-                    </div>
-
-                    {/* Compact controls & totals for mobile */}
-                    <div className="flex md:hidden flex-col gap-2 col-span-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 border border-gray-300 rounded-lg w-fit text-xs px-2 py-1">
-                          <button
-                            onClick={() =>
-                              updateQuantity(item.id, item.quantity - 1, item.variantId)
-                            }
-                            className="px-2 py-1 hover:bg-gray-100"
-                          >
-                            −
-                          </button>
-                          <span className="px-2">{item.quantity}</span>
-                          <button
-                            onClick={() =>
-                              updateQuantity(item.id, item.quantity + 1, item.variantId)
-                            }
-                            className="px-2 py-1 hover:bg-gray-100"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <button
-                          onClick={() => removeFromCart(item.id, item.variantId)}
-                          className="text-red-500 hover:text-red-700 transition ml-2"
-                        >
-                          <Trash2 className="h-5 w-5" />
-                        </button>
-                      </div>
-                      <div className="flex items-baseline justify-between text-xs">
-                        <span className="text-gray-600">
-                          Price: <span className="font-semibold">KSh {formatCurrency(price)}</span>
-                        </span>
-                        <span className="text-gray-900 font-semibold">
-                          Total: KSh {formatCurrency(itemTotal)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Continue Shopping */}
-            <div className="mt-6">
-              <Link href="/shop">
-                <Button variant="outline" className="w-full">
-                  Continue Shopping
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Order Summary */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-20">
-              <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
-
-              <div className="space-y-4 mb-6 pb-6 border-b">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Subtotal</span>
-                  <span className="font-semibold">KSh {formatCurrency(totalPrice)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Shipping</span>
-                  <span className="font-semibold">Calculated at checkout</span>
-                </div>
-                {TAX_RATE > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Tax</span>
-                    <span className="font-semibold">
-                      KSh {formatCurrency(totalPrice * TAX_RATE)}
+                      <button type="button" onClick={() => removeFromCart(item.id, item.variantId)} className="ml-1 flex h-11 w-11 items-center justify-center text-stone-500 hover:text-red-700" aria-label={`Remove ${item.name}`}><Trash2 className="h-5 w-5" /></button>
                     </span>
+                    <span className="text-right"><b className="block whitespace-nowrap text-base text-stone-900 md:text-lg">KSh {formatCurrency(price * item.quantity)}</b>{item.quantity > 1 && <span className="text-xs text-stone-600">KSh {formatCurrency(price)} each</span>}</span>
                   </div>
-                )}
-              </div>
-
-              <div className="flex justify-between mb-6 text-xl font-bold">
-                <span>Total</span>
-                <span className="text-orange-600">
-                  KSh {formatCurrency(totalPrice * (1 + TAX_RATE))}
-                </span>
-              </div>
-
-              <Button
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white mb-3"
-                onClick={() => setLocation("/checkout")}
-              >
-                Proceed to Checkout
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={clearCart}
-              >
-                Clear Cart
-              </Button>
-            </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div>
+          <div className="rounded-3xl border border-stone-200 bg-white p-5 md:p-6 lg:sticky lg:top-36">
+            <div className="flex items-baseline justify-between"><span className="text-stone-600">{totalItems} {totalItems === 1 ? "item" : "items"}</span><b className="text-2xl text-orange-700">KSh {formatCurrency(totalPrice)}</b></div>
+            <ul className="mt-4 space-y-1.5 border-t border-stone-200 pt-4 text-sm text-stone-700"><li>{settings.delivery.insideText}</li><li>{settings.delivery.outsideText}</li><li>{settings.delivery.paymentText}</li></ul>
+            <button type="button" onClick={() => go("/checkout")} className="mt-5 hidden h-13 w-full rounded-xl bg-orange-600 text-base font-semibold text-white hover:bg-orange-700 md:block">Go to checkout</button>
+            <Link href="/shop" className="mt-3 flex h-12 items-center justify-center rounded-xl border border-stone-300 text-sm font-semibold text-stone-800 hover:border-orange-500">Continue shopping</Link>
           </div>
         </div>
+      </div>
+      <AdSlot spot="cart" className="mt-10" />
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-stone-200 bg-white px-4 pb-[max(.625rem,env(safe-area-inset-bottom))] pt-2.5 md:hidden">
+        <span><span className="block text-xs text-stone-600">Total</span><b className="whitespace-nowrap text-lg leading-tight text-stone-900">KSh {formatCurrency(totalPrice)}</b></span>
+        <button type="button" onClick={() => go("/checkout")} className="h-12 flex-1 rounded-xl bg-orange-600 font-semibold text-white">Go to checkout</button>
       </div>
     </div>
   );

@@ -1,230 +1,88 @@
 import { Link } from "wouter";
-import { ShoppingCart, Flame } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ProgressiveImage } from "@/components/ProgressiveImage";
-import { useState } from "react";
+import { Plus, ShoppingCart, Star, Zap } from "lucide-react";
+import { toast } from "sonner";
+import Picture from "@/components/store/Picture";
 import { useCart } from "@/contexts/CartContext";
-import { buildSrcSet, formatCurrency, getLowQualityImageUrl } from "@/lib/imageUtils";
-import {
-  getDisplayCompareAtPrice,
-  getDisplayPrice,
-  getPrimaryVariant,
-  getThumbnail,
-  type Variant,
-} from "@/lib/productUtils";
+import { useStore } from "@/contexts/SettingsContext";
+import { useRatings } from "@/hooks/useCatalog";
+import { isAvailable, ShopProduct, stockLeft } from "@/hooks/useShopData";
+import { formatCurrency } from "@/lib/imageUtils";
+import { getPricing } from "@/lib/pricing";
+import { getThumbnail } from "@/lib/productUtils";
 
-type ProductCardData = {
-  id: string | number;
-  name: string;
-  categoryId?: string;
-  basePrice?: string;
-  originalPrice?: string;
-  price?: number;
-  compareAtPrice?: number | null;
-  images?: string[];
-  imageUrls?: string[];
-  primaryImageUrl?: string;
-  hasVariants?: boolean;
-  featured?: boolean;
-  isNew?: boolean;
-  rating?: number;
-  reviewCount?: number;
-  soldCount?: number;
-  inStock?: boolean;
-  stockCount?: string;
-  stockQuantity?: number;
-  localStock?: boolean;
-  flashSale?: boolean;
-  flashSalePrice?: number | string;
-  subProducts?: Variant[];
-};
-
-type ProductCardSize = "default" | "small";
-
-export default function ProductCard({
-  product,
-  size = "default",
-}: {
-  product: ProductCardData;
-  size?: ProductCardSize;
-}) {
-  const [imageLoaded, setImageLoaded] = useState(false);
+/** One product in a list. What it shows is set in the admin under Shop design → Product lists. */
+export default function ProductCard({ product }: { product: ShopProduct; size?: string }) {
   const { addToCart } = useCart();
+  const { settings, flashOn } = useStore();
+  const list = settings.listing;
+  const { price, was, off, flash, from } = getPricing(product, null, flashOn);
+  const options = (product.subProducts?.length ?? 0) > 0;
+  const left = options ? null : stockLeft(product as never);
+  const available = isAvailable(product);
+  const rating = useRatings().get(product.id);
+  const image = getThumbnail(product);
+  const href = `/product/${product.id}`;
 
-  const isSmall = size === "small";
-
-  const variant = getPrimaryVariant(product);
-  const regularPrice = getDisplayPrice(product, variant);
-  const flashPrice =
-    product.flashSalePrice != null
-      ? typeof product.flashSalePrice === "number"
-        ? product.flashSalePrice
-        : parseFloat(String(product.flashSalePrice))
-      : null;
-  const basePrice =
-    product.flashSale && flashPrice != null && !Number.isNaN(flashPrice) && flashPrice >= 0
-      ? flashPrice
-      : regularPrice;
-
-  const variantCompareAt = getDisplayCompareAtPrice(product, variant);
-  const rawOriginal =
-    variantCompareAt ??
-    product.compareAtPrice ??
-    (product.originalPrice ? parseFloat(product.originalPrice) : null);
-  const originalPrice =
-    typeof rawOriginal === "number" && !Number.isNaN(rawOriginal)
-      ? rawOriginal
-      : product.flashSale ? regularPrice : null;
-
-  const discount = originalPrice ? Math.round(((originalPrice - basePrice) / originalPrice) * 100) : 0;
-
-  const cardImageSrc = getThumbnail(product, variant) ?? "";
-  const cardImageLow = cardImageSrc ? getLowQualityImageUrl(cardImageSrc) : null;
-  const cardImageSrcSet = cardImageSrc
-    ? buildSrcSet(cardImageSrc, isSmall ? [160, 240, 320, 400] : [240, 360, 480, 640])
-    : undefined;
+  const add = () => {
+    addToCart({ id: product.id, name: product.name, basePrice: String(price), images: product.images?.length ? product.images : image ? [image] : [] }, 1);
+    toast.success("Added to your cart");
+  };
 
   return (
-    <Card className="hover:shadow-sm transition-shadow duration-300 overflow-hidden group min-w-0 flex flex-col pt-0 h-full">
-      <CardContent className="p-0 flex flex-col flex-1 min-h-0 rounded-lg h-full">
-        {/* Image – compact aspect and height */}
-        <Link href={`/product/${product.id}`} className="block min-w-0 flex-shrink-0">
-          {/* Image holder: pure 4:5, scales with card width on any screen */}
-          <div className={`relative w-full ${isSmall ? "aspect-square" : "aspect-[4/5]"} overflow-hidden bg-gray-100 cursor-pointer`}>
-            {cardImageSrc ? (
-              <>
-                {!imageLoaded && (
-                  <Skeleton className="absolute inset-0 w-full h-full rounded-none" />
-                )}
-                <ProgressiveImage
-                  src={cardImageSrc}
-                  placeholderSrc={cardImageLow}
-                  alt={product.name}
-                  loading="lazy"
-                  /* Rough responsive hint: cards are 50vw on small, 33vw on sm, 25vw on lg, 20vw on xl */
-                  sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                  srcSet={cardImageSrcSet}
-                  containerClassName="absolute inset-0 group-hover:scale-110 transition-transform duration-300"
-                  className="group-hover:scale-110 transition-transform duration-300"
-                  onLoad={() => setImageLoaded(true)}
-                />
-              </>
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white transition-colors hover:border-orange-300">
+      <Link href={href} className="relative block aspect-square overflow-hidden bg-white" tabIndex={-1} aria-hidden>
+        <Picture src={image} alt="" loading="lazy" width={480} height={480}
+          className={`h-full w-full transition-transform duration-300 md:group-hover:scale-[1.04] ${list.imageFit === "contain" ? "object-contain p-2" : "object-cover"} ${available ? "" : "opacity-50"}`} />
+        {list.showBadges && (
+          <span className="absolute left-2 top-2 flex flex-col items-start gap-1">
+            {off > 0 && <b className="rounded-md bg-red-600 px-1.5 py-0.5 text-[11px] font-bold text-white">-{off}%</b>}
+            {flash ? (
+              <b className="inline-flex items-center gap-0.5 rounded-md bg-stone-900 px-1.5 py-0.5 text-[11px] font-semibold text-white"><Zap className="h-3 w-3 fill-orange-400 text-orange-400" />Flash</b>
+            ) : product.isNew && !off ? (
+              <b className="rounded-md bg-orange-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">New</b>
+            ) : null}
+          </span>
+        )}
+      </Link>
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
+        <h3 className="line-clamp-2 min-h-[2.5em] text-[13px] font-medium leading-tight text-stone-800 sm:text-sm">
+          <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-orange-700">{product.name}</Link>
+        </h3>
+        {list.showRating && rating && (
+          <span className="inline-flex items-center gap-1 text-xs text-stone-600">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{rating.average.toFixed(1)} ({rating.count})
+          </span>
+        )}
+        <div className="mt-auto flex items-end justify-between gap-2">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-base font-bold leading-tight text-orange-700 sm:text-lg">
+            <span className="whitespace-nowrap">{from && <small className="text-xs font-medium text-stone-500">From </small>}KSh {formatCurrency(price)}</span>
+            {was && <s className="whitespace-nowrap text-xs font-normal text-stone-500">KSh {formatCurrency(was)}</s>}
+          </p>
+          {list.cardButton === "icon" && available && (
+            options ? (
+              <Link href={href} className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700" aria-label={`Choose options for ${product.name}`}><Plus className="h-5 w-5" /></Link>
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-gray-400 text-xs">
-                No image
-              </div>
-            )}
-
-            {/* Hover quick-add (desktop) – slides up from bottom; when product has variants, link to product page to choose */}
-            {product.inStock && (
-              <div
-                className="absolute bottom-0 left-0 right-0 translate-y-full group-hover:translate-y-0 transition-transform duration-200 hidden md:block bg-white/95 border-t border-gray-100 p-2"
-                onClick={(e) => e.preventDefault()}
-              >
-                {product.subProducts != null && product.subProducts.length > 0 ? (
-                  <Link href={`/product/${product.id}`}>
-                    <a className="block w-full py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold rounded text-center">
-                      Choose variant
-                    </a>
-                  </Link>
-                ) : (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      addToCart(
-                        {
-                          id: product.id,
-                          name: product.name,
-                          basePrice: String(basePrice),
-                          images: product.images || product.imageUrls || [],
-                        },
-                        1
-                      );
-                    }}
-                    className="w-full py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold rounded flex items-center justify-center gap-1"
-                  >
-                    <ShoppingCart className="h-3 w-3" />
-                    Add to Cart
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Top-right badges (discount / featured) */}
-            <div className={`absolute ${isSmall ? "top-1 right-1" : "top-1.5 right-1.5"} flex flex-col gap-0.5 items-end`}>
-              {discount > 0 && (
-                <div className={`bg-red-500 text-white ${isSmall ? "px-1 py-0.5 text-[9px]" : "px-1.5 py-0.5 text-[10px]"} rounded font-semibold leading-tight whitespace-nowrap`}>
-                  {discount}% OFF
-                </div>
-              )}
-              {product.featured && (
-                <div className={`bg-amber-500 text-white ${isSmall ? "px-1 py-0.5 text-[9px]" : "px-1.5 py-0.5 text-[10px]"} rounded font-semibold leading-tight whitespace-nowrap`}>
-                  Featured
-                </div>
-              )}
-            </div>
-
-            {/* NEW badge – top-left */}
-            {product.isNew && (
-              <div className={`absolute ${isSmall ? "top-1 left-1 px-1 py-0.5 text-[9px]" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[10px]"} bg-green-600 text-white rounded font-semibold leading-tight whitespace-nowrap`}>
-                NEW
-              </div>
-            )}
-
-            {/* Flash sale – bottom-right with flame icon */}
-            {product.flashSale && (
-              <div className={`absolute ${isSmall ? "bottom-1 right-1 px-1 py-0.5" : "bottom-1.5 right-1.5 px-1.5 py-0.5"} flex items-center gap-0.5 bg-orange-600/95 text-white rounded-sm`}>
-                <Flame className="h-3 w-3" />
-              </div>
-            )}
-          </div>
-        </Link>
-
-        {/* Content – compact spacing and fixed height to keep cards consistent */}
-        <div
-          className={`${
-            isSmall ? "px-1 pt-1 pb-0.5" : "px-1 pt-1 pb-1.5 sm:px-1.5 sm:pt-1.5 sm:pb-2"
-          } flex flex-col flex-1 min-h-0 ${isSmall ? "h-[80px]" : "h-[100px]"} overflow-hidden`}
-        >
-          <Link href={`/product/${product.id}`} className="min-w-0">
-            <h3 className={`font-semibold ${isSmall ? "text-[12px]" : "text-[13px]"} leading-snug mb-0.5 line-clamp-2 hover:text-orange-500 transition cursor-pointer break-words`}>
-              {product.name}
-            </h3>
-          </Link>
-
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 mb-1 min-w-0">
-            <span className={`${isSmall ? "text-[12px]" : "text-[13px]"} font-bold text-orange-600 whitespace-nowrap`}>
-              KSh {formatCurrency(basePrice)}
-            </span>
-            {originalPrice && (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-gray-500 line-through whitespace-nowrap`}>
-                KSh {formatCurrency(originalPrice)}
-              </span>
-            )}
-          </div>
-
-          <div className="mt-auto flex-shrink-0">
-            {product.inStock ? (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-green-600 font-semibold`}>
-                In Stock
-                {(() => {
-                  const sq = product.stockQuantity;
-                  const sc = product.stockCount;
-                  if (typeof sq === "number" && Number.isFinite(sq) && sq >= 0) return ` (${sq})`;
-                  if (sc != null) {
-                    const n = parseInt(String(sc), 10);
-                    if (!Number.isNaN(n) && n >= 0) return ` (${n})`;
-                  }
-                  return "";
-                })()}
-              </span>
-            ) : (
-              <span className={`${isSmall ? "text-[11px]" : "text-[12px]"} text-red-600 font-semibold`}>Out of Stock</span>
-            )}
-          </div>
+              <button type="button" onClick={add} className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700" aria-label={`Add ${product.name} to cart`}><Plus className="h-5 w-5" /></button>
+            )
+          )}
         </div>
-      </CardContent>
-    </Card>
+        {list.showStock && (
+          <p className={`text-xs sm:text-xs ${!available ? "text-red-700" : left !== null && left > 0 && left <= 5 ? "font-medium text-amber-700" : "text-green-700"}`}>
+            {!available ? "Out of stock" : left !== null && left > 0 && left <= 5 ? `Only ${left} left` : "In stock"}
+          </p>
+        )}
+        {list.cardButton === "button" && (
+          !available || options ? (
+            <Link href={href} className={`relative z-[1] mt-1 flex h-10 items-center justify-center rounded-xl text-[13px] font-semibold ${available ? "border border-orange-600 text-orange-700 hover:bg-orange-50" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>
+              {available ? "Choose options" : "View details"}
+            </Link>
+          ) : (
+            <button type="button" onClick={add} className="relative z-[1] mt-1 flex h-10 items-center justify-center gap-1.5 rounded-xl bg-orange-600 text-[13px] font-semibold text-white hover:bg-orange-700">
+              <ShoppingCart className="h-4 w-4" />Add to cart
+            </button>
+          )
+        )}
+      </div>
+    </article>
   );
 }

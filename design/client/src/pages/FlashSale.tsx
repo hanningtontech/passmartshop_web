@@ -1,112 +1,31 @@
-import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Flame } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Zap } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
-import { Skeleton } from "@/components/ui/skeleton";
-import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
-import { FLASH_SALE_END_DATE, FLASH_SALE_TITLE, FLASH_SALE_SUBTITLE } from "@/config/flashSale";
+import Countdown from "@/components/store/Countdown";
+import { useStore } from "@/contexts/SettingsContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
-
-function useCountdown(endDate: Date) {
-  const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date().getTime();
-      const end = endDate.getTime();
-      const diff = Math.max(0, end - now);
-      setLeft({
-        days: Math.floor(diff / (24 * 60 * 60 * 1000)),
-        hours: Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000)),
-        minutes: Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000)),
-        seconds: Math.floor((diff % (60 * 1000)) / 1000),
-      });
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [endDate]);
-  return left;
-}
+import { useShopData } from "@/hooks/useShopData";
 
 export default function FlashSale() {
-  usePageMeta({
-    title: "Flash Sale",
-    description: "Limited-time deals at Passmartshop. Save on quality home goods and electronics.",
-    canonicalPath: "/flash-sale",
-  });
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const countdown = useCountdown(FLASH_SALE_END_DATE);
-
-  useEffect(() => {
-    getDocs(collection(db, "products"))
-      .then((snap) => {
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p: any) => p.flashSale === true);
-        setProducts(list);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { settings, flashOn } = useStore();
+  const shop = useShopData();
+  const deals = shop.pick("flash", { limit: 200 });
+  const more = shop.pick("offers", { limit: 60 }).filter((p) => !deals.includes(p)).slice(0, 15);
+  usePageMeta({ title: settings.flash.title, description: `${settings.flash.text} at ${settings.shop.name}.`, canonicalPath: "/flash-sale" });
+  const grid = "grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4 lg:grid-cols-5";
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-12">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-4xl font-bold mb-2 flex items-center gap-2">
-                <Flame className="h-10 w-10 text-orange-400" />
-                {FLASH_SALE_TITLE}
-              </h1>
-              <p className="text-gray-300">{FLASH_SALE_SUBTITLE}</p>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-4">
-              <div className="bg-white/10 rounded-lg px-3 py-2 text-center min-w-[4rem]">
-                <span className="block text-2xl font-bold text-orange-300">{countdown.days}</span>
-                <span className="text-xs">Days</span>
-              </div>
-              <div className="bg-white/10 rounded-lg px-3 py-2 text-center min-w-[4rem]">
-                <span className="block text-2xl font-bold text-orange-300">{countdown.hours}</span>
-                <span className="text-xs">Hours</span>
-              </div>
-              <div className="bg-white/10 rounded-lg px-3 py-2 text-center min-w-[4rem]">
-                <span className="block text-2xl font-bold text-orange-300">{countdown.minutes}</span>
-                <span className="text-xs">Mins</span>
-              </div>
-              <div className="bg-white/10 rounded-lg px-3 py-2 text-center min-w-[4rem]">
-                <span className="block text-2xl font-bold text-orange-300">{countdown.seconds}</span>
-                <span className="text-xs">Secs</span>
-              </div>
-            </div>
-          </div>
+    <div className="container py-3 md:py-6">
+      <div className="flex flex-col gap-5 rounded-3xl bg-gradient-to-r from-orange-500 to-orange-700 p-6 text-white md:flex-row md:items-center md:justify-between md:p-10">
+        <div>
+          <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight text-white sm:text-3xl md:text-5xl"><Zap className="h-8 w-8 fill-white md:h-11 md:w-11" />{settings.flash.title}</h1>
+          <p className="mt-1 text-white/90 md:text-lg">{flashOn ? settings.flash.text : "This sale has ended. Here are our best offers."}</p>
         </div>
+        {flashOn && settings.flash.end && <div><span className="mb-1.5 block text-sm text-white/90">Ends in</span><Countdown end={settings.flash.end} /></div>}
       </div>
-
-      <div className="container mx-auto px-4 py-12">
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {[...Array(10)].map((_, i) => (
-              <Skeleton key={i} className="h-80 rounded-lg" />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-gray-600 text-lg mb-4">No flash sale products at the moment.</p>
-            <Link href="/shop">
-              <Button className="bg-orange-500 hover:bg-orange-600 text-white">Browse Shop</Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        )}
-      </div>
+      {shop.loading ? <div className={`mt-6 ${grid}`}>{[...Array(5)].map((_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-stone-200" />)}</div> : deals.length > 0 && <div className={`mt-6 ${grid}`}>{deals.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
+      {more.length > 0 && <><h2 className="mb-4 mt-10 text-xl font-bold tracking-tight sm:text-xl md:text-2xl">More offers</h2><div className={grid}>{more.map((p) => <ProductCard key={p.id} product={p} />)}</div></>}
+      <div className="mt-8 text-center"><Link href="/shop" className="inline-flex h-12 items-center rounded-xl border border-orange-600 px-8 text-sm font-semibold text-orange-700 hover:bg-orange-50">See all products</Link></div>
     </div>
   );
 }

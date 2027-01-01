@@ -1,30 +1,34 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { lazy, Suspense } from "react";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { CartProvider } from "./contexts/CartContext";
 import { BehaviorProvider } from "./contexts/BehaviorContext";
 import { AuthProvider } from "./contexts/AuthContext";
+import { SettingsProvider } from "./contexts/SettingsContext";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
-import ProductDetail from "./pages/ProductDetail";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Terms from "./pages/Terms";
-import RefundPolicy from "./pages/RefundPolicy";
-import ShippingPolicy from "./pages/ShippingPolicy";
-import TrackOrder from "./pages/TrackOrder";
-import FlashSale from "./pages/FlashSale";
 import Layout from "./components/Layout";
-import Account from "./pages/Account";
 import AnalyticsListener from "./components/AnalyticsListener";
 
-function Router() {
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
+const ShippingPolicy = lazy(() => import("./pages/ShippingPolicy"));
+const TrackOrder = lazy(() => import("./pages/TrackOrder"));
+const FlashSale = lazy(() => import("./pages/FlashSale"));
+const Account = lazy(() => import("./pages/Account"));
+const AdminApp = lazy(() => import("./pages/Admin/AdminApp"));
+
+function StoreRouter() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
@@ -43,9 +47,23 @@ function Router() {
       <Route path={"/refund-policy"} component={RefundPolicy} />
       <Route path={"/shipping-policy"} component={ShippingPolicy} />
       <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function AppShell() {
+  const [location] = useLocation();
+  const isAdmin = location === "/admin" || location.startsWith("/admin/");
+
+  if (isAdmin) {
+    return <Suspense fallback={<div className="p-10 text-center text-stone-600">Loading the admin</div>}><AdminApp /></Suspense>;
+  }
+
+  return (
+    <Layout>
+      <Suspense fallback={<div className="min-h-[80vh]" />}><StoreRouter /></Suspense>
+    </Layout>
   );
 }
 
@@ -56,13 +74,13 @@ function App() {
         <CartProvider>
           <BehaviorProvider>
             <AuthProvider>
+              <SettingsProvider>
               <TooltipProvider>
-                <Toaster />
+                <Toaster position="top-center" />
                 <AnalyticsListener />
-                <Layout>
-                  <Router />
-                </Layout>
+                <AppShell />
               </TooltipProvider>
+              </SettingsProvider>
             </AuthProvider>
           </BehaviorProvider>
         </CartProvider>

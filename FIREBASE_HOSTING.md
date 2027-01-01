@@ -1,59 +1,32 @@
-# Firebase Hosting – Two Sites (User + Admin)
+# Firebase Hosting – Single Site (Store + Admin)
 
-This project has **two Firebase Hosting sites** in the same project (`passmartshop`):
+Admin and storefront are **one app** in `design/`, deployed to the default Firebase Hosting site.
 
-| Site ID              | Purpose        | Link to use                      | Deploy from      |
-|----------------------|----------------|----------------------------------|------------------|
-| **passmartshop**      | User storefront| **https://passmart.com** (and passmartshop.web.app) | `design/`        |
-| **passmartshop-admin**| Admin app      | **https://passmartshop-admin.web.app** (optional: admin.passmart.com) | Admin app folder |
+| URL | Purpose |
+|-----|---------|
+| **https://passmartshop.com** | Storefront |
+| **https://passmartshop.com/admin** | Admin (password gate: `VITE_ADMIN_PASSWORD`) |
+| https://passmartshop.web.app | Same default site |
 
-**Summary:** Users use **passmart.com**. Admins use **https://passmartshop-admin.web.app** (or **admin.passmart.com** if you add that custom domain).
+## Deploy
 
----
-
-## Deploy user storefront (design/)
-
-From the **design** folder only:
+From `design/`:
 
 ```powershell
-cd "design"
-node node_modules/vite/bin/vite.js build
-firebase deploy --only hosting
+cd design
+pnpm run build
+firebase deploy --only hosting --project passmartshop
 ```
 
-This deploys to **https://passmartshop.web.app** (no `site` in `design/firebase.json` = default site).
+Do **not** put `"site": "passmartshop-admin"` in `design/firebase.json` — that would target the old separate admin hosting site.
 
----
+## Old separate admin site (`passmartshop-admin`)
 
-## Deploy admin app
+Previously admin lived at **https://passmartshop-admin.web.app**. That is obsolete now that admin is on `/admin`.
 
-From the **admin app root folder** (where the admin’s `firebase.json` and build output live):
+Recommended cleanup (Firebase Console → Hosting):
 
-1. **Required:** In the admin folder’s **firebase.json**, the hosting config must target the admin site so it does **not** overwrite the user site:
-
-   ```json
-   {
-     "hosting": {
-       "site": "passmartshop-admin",
-       "public": "dist",
-       "rewrites": [{ "source": "**", "destination": "/index.html" }]
-     }
-   }
-   ```
-
-2. Build the admin app, then deploy:
-
-   ```powershell
-   cd "<admin-app-folder>"
-   pnpm build
-   firebase deploy --only hosting
-   ```
-
-That deploys to **https://passmartshop-admin.web.app** only.
-
----
-
-## Summary
-
-- **User site:** Deploy only from `design/`. Do **not** put `"site": "passmartshop-admin"` in `design/firebase.json`.
-- **Admin site:** Deploy only from the admin app folder. That folder’s `firebase.json` **must** include `"site": "passmartshop-admin"` so deploys go to the admin URL and never overwrite the user storefront.
+1. Stop deploying to site **passmartshop-admin**.
+2. Optionally delete the **passmartshop-admin** Hosting site, or leave it and add a redirect/note that admin moved to `https://passmartshop.com/admin`.
+3. If you added a custom domain like `admin.passmart.com`, point it to the main site or remove it.
+4. Reference UI pack only: `passmartshop-admin-modern-ui/` (not a separate deploy).
