@@ -110,33 +110,32 @@ export default function AdminProductTypeFields() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
+      <div className="space-y-5 md:space-y-6">
+        <div className="flex items-center gap-3">
           <Button
             variant="ghost"
-            size="sm"
+            size="default"
             onClick={() => setLocation("/admin/product-types")}
-            className="text-gray-400 hover:text-white"
+            className="text-slate-400 hover:text-white min-h-11 shrink-0"
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-white">Product Type Fields</h1>
-            <p className="text-gray-400">Manage custom fields for this product type</p>
+          <div className="min-w-0">
+            <h1 className="text-2xl md:text-3xl font-bold text-white">Product Type Fields</h1>
+            <p className="text-sm md:text-base text-slate-400">Manage custom fields for this product type</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className="lg:col-span-1">
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
+            <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
               <h2 className="text-lg font-bold text-white">
                 {editingId ? "Edit Field" : "Add New Field"}
               </h2>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">
+                <label className="block text-sm font-semibold text-slate-300 mb-2">
                   Field Name *
                 </label>
                 <input
@@ -145,16 +144,16 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldName: e.target.value })
                   }
-                  className="w-full bg-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 border border-gray-600"
+                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
                   placeholder="e.g., brand, warranty"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Used in database (no spaces)
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">
+                <label className="block text-sm font-semibold text-slate-300 mb-2">
                   Display Label *
                 </label>
                 <input
@@ -163,13 +162,13 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldLabel: e.target.value })
                   }
-                  className="w-full bg-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 border border-gray-600"
+                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
                   placeholder="e.g., Brand Name"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">
+                <label className="block text-sm font-semibold text-slate-300 mb-2">
                   Field Type
                 </label>
                 <select
@@ -177,7 +176,7 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldType: e.target.value })
                   }
-                  className="w-full bg-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 border border-gray-600"
+                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
                 >
                   {fieldTypes.map((type) => (
                     <option key={type.value} value={type.value}>
@@ -187,7 +186,7 @@ export default function AdminProductTypeFields() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-h-11">
                 <input
                   type="checkbox"
                   id="required"
@@ -195,17 +194,17 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, required: e.target.checked })
                   }
-                  className="w-4 h-4 rounded bg-gray-700 border border-gray-600 cursor-pointer"
+                  className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
                 />
-                <label htmlFor="required" className="text-sm font-medium text-gray-300 cursor-pointer">
+                <label htmlFor="required" className="text-sm font-medium text-slate-300 cursor-pointer">
                   Required Field
                 </label>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   onClick={handleAddField}
-                  className="flex-1 bg-orange-600 hover:bg-orange-700 text-white"
+                  className="flex-1 min-h-11 bg-orange-600 hover:bg-orange-700 text-white"
                 >
                   {editingId ? "Update Field" : "Add Field"}
                 </Button>
@@ -221,7 +220,7 @@ export default function AdminProductTypeFields() {
                       });
                     }}
                     variant="outline"
-                    className="flex-1 bg-gray-700 hover:bg-gray-600 border-gray-600 text-white"
+                    className="flex-1 min-h-11 bg-slate-700 hover:bg-slate-600 border-slate-600 text-white"
                   >
                     Cancel
                   </Button>
@@ -230,64 +229,107 @@ export default function AdminProductTypeFields() {
             </div>
           </div>
 
-          {/* Fields List */}
-          <div className="lg:col-span-2">
-            <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+          <div className="lg:col-span-2 space-y-3">
+            <div className="md:hidden space-y-3">
+              {fields.map((field) => (
+                <article
+                  key={field.id}
+                  className="rounded-xl border border-slate-700 bg-slate-800/80 p-4 space-y-3"
+                >
+                  <div>
+                    <p className="text-white font-semibold">{field.fieldLabel}</p>
+                    <p className="text-slate-400 font-mono text-xs mt-0.5">
+                      {field.fieldName}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full">
+                      {fieldTypes.find((t) => t.value === field.fieldType)?.label}
+                    </span>
+                    <span className={field.required ? "text-orange-400" : "text-slate-500"}>
+                      {field.required ? "Required" : "Optional"}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="min-h-11 min-w-11 p-0 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
+                      aria-label={`Edit ${field.fieldLabel}`}
+                      onClick={() => handleEdit(field)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-h-11 min-w-11 p-0 bg-red-900 hover:bg-red-800 border-red-700 text-red-300"
+                      aria-label={`Delete ${field.fieldLabel}`}
+                      onClick={() => handleDelete(field.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden md:block bg-slate-800/80 rounded-lg border border-slate-700 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-700 border-b border-gray-600">
+                  <thead className="bg-slate-700/80 border-b border-slate-600">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
                         Field Name
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
                         Label
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
                         Type
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
                         Required
                       </th>
-                      <th className="px-6 py-4 text-right text-sm font-semibold text-gray-300">
+                      <th className="px-4 lg:px-6 py-3 text-right text-sm font-semibold text-slate-300">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-700">
+                  <tbody className="divide-y divide-slate-700">
                     {fields.map((field) => (
-                      <tr key={field.id} className="hover:bg-gray-750 transition">
-                        <td className="px-6 py-4 text-white font-mono text-sm">
+                      <tr key={field.id} className="hover:bg-slate-750/50">
+                        <td className="px-4 lg:px-6 py-4 text-white font-mono text-sm">
                           {field.fieldName}
                         </td>
-                        <td className="px-6 py-4 text-gray-300">{field.fieldLabel}</td>
-                        <td className="px-6 py-4">
-                          <span className="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm">
+                        <td className="px-4 lg:px-6 py-4 text-slate-300">
+                          {field.fieldLabel}
+                        </td>
+                        <td className="px-4 lg:px-6 py-4">
+                          <span className="bg-slate-700 text-slate-300 px-3 py-1 rounded-full text-sm">
                             {fieldTypes.find((t) => t.value === field.fieldType)
                               ?.label}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 lg:px-6 py-4">
                           {field.required ? (
                             <span className="text-orange-400 text-sm">Yes</span>
                           ) : (
-                            <span className="text-gray-500 text-sm">No</span>
+                            <span className="text-slate-500 text-sm">No</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-4 lg:px-6 py-4 text-right">
                           <div className="flex justify-end gap-2">
                             <Button
-                              size="sm"
                               variant="outline"
-                              className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"
+                              className="min-h-11 min-w-11 p-0 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
+                              aria-label={`Edit ${field.fieldLabel}`}
                               onClick={() => handleEdit(field)}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
                             <Button
-                              size="sm"
                               variant="outline"
-                              className="bg-red-900 hover:bg-red-800 border-red-700 text-red-300"
+                              className="min-h-11 min-w-11 p-0 bg-red-900 hover:bg-red-800 border-red-700 text-red-300"
+                              aria-label={`Delete ${field.fieldLabel}`}
                               onClick={() => handleDelete(field.id)}
                             >
                               <Trash2 className="h-4 w-4" />

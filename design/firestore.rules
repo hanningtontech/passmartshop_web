@@ -20,13 +20,12 @@ service cloud.firestore {
       allow read, update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Orders mirrored from the storefront for admin
+    // Orders mirrored from the storefront for admin.
+    // Password-gated /admin has no Firebase Auth, so list/read/update
+    // must be open; create stays open for guest checkout.
     match /orders/{orderId} {
-      // Allow anyone (even guests) to place an order
-      allow create: if true;
-
-      // Allow authenticated customers to read/update their own orders
-      allow read, update, delete: if
+      allow create, read, update: if true;
+      allow delete: if
         request.auth != null &&
         request.auth.uid == resource.data.userId;
     }

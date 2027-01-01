@@ -193,7 +193,7 @@ export default function AdminFlexibleProductForm() {
             onChange={(e) =>
               handleCustomFieldChange(field.id, e.target.checked)
             }
-            className="w-4 h-4 rounded bg-gray-700 border border-gray-600 cursor-pointer"
+            className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
           />
         );
 
@@ -237,7 +237,7 @@ export default function AdminFlexibleProductForm() {
             Back
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-white">
+            <h1 className="text-2xl md:text-3xl font-bold text-white">
               {isEdit ? "Edit Product" : "Add Product"}
             </h1>
             <p className="text-gray-400">
@@ -426,9 +426,10 @@ export default function AdminFlexibleProductForm() {
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
-                      className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                      className="absolute top-1.5 right-1.5 bg-red-600 hover:bg-red-700 min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg transition"
+                      aria-label={`Remove image ${idx + 1}`}
                     >
-                      <X className="h-6 w-6 text-white" />
+                      <X className="h-4 w-4 text-white" />
                     </button>
                   </div>
                 ))}
@@ -448,7 +449,7 @@ export default function AdminFlexibleProductForm() {
                   name="featured"
                   checked={formData.featured}
                   onChange={handleChange}
-                  className="w-4 h-4 rounded bg-gray-700 border border-gray-600 cursor-pointer"
+                  className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
                 />
                 <label htmlFor="featured" className="text-sm font-medium text-gray-300 cursor-pointer">
                   Featured Product
@@ -462,7 +463,7 @@ export default function AdminFlexibleProductForm() {
                   name="isNew"
                   checked={formData.isNew}
                   onChange={handleChange}
-                  className="w-4 h-4 rounded bg-gray-700 border border-gray-600 cursor-pointer"
+                  className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
                 />
                 <label htmlFor="isNew" className="text-sm font-medium text-gray-300 cursor-pointer">
                   New Product
@@ -476,7 +477,7 @@ export default function AdminFlexibleProductForm() {
                   name="inStock"
                   checked={formData.inStock}
                   onChange={handleChange}
-                  className="w-4 h-4 rounded bg-gray-700 border border-gray-600 cursor-pointer"
+                  className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
                 />
                 <label htmlFor="inStock" className="text-sm font-medium text-gray-300 cursor-pointer">
                   In Stock
@@ -486,7 +487,7 @@ export default function AdminFlexibleProductForm() {
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 justify-end">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pb-[env(safe-area-inset-bottom)]">
             <Button
               type="button"
               variant="outline"

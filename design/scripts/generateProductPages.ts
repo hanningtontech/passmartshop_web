@@ -152,6 +152,7 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="canonical" href="${escapeHtml(url)}" />
   <meta name="robots" content="index, follow" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <meta property="og:type" content="product" />
   <meta property="og:site_name" content="Passmartshop" />

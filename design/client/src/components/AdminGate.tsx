@@ -44,7 +44,7 @@ export default function AdminGate({ children }: AdminGateProps) {
           <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-bold text-xl shadow-lg">
             PS
           </div>
-          <h1 className="text-2xl font-bold text-white">Admin access</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Admin access</h1>
           <p className="mt-2 text-sm text-slate-400">
             Enter the admin password to manage Passmartshop.
           </p>
@@ -52,7 +52,7 @@ export default function AdminGate({ children }: AdminGateProps) {
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl space-y-4"
+          className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 shadow-2xl space-y-4"
         >
           <label className="block space-y-2">
             <span className="text-sm font-medium text-slate-300">Password</span>
@@ -64,7 +64,7 @@ export default function AdminGate({ children }: AdminGateProps) {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 pl-10 pr-3 py-2.5 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                className="w-full min-h-11 rounded-lg border border-slate-700 bg-slate-950 pl-10 pr-3 py-2.5 text-base text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                 placeholder="Admin password"
               />
             </div>
@@ -78,7 +78,7 @@ export default function AdminGate({ children }: AdminGateProps) {
 
           <Button
             type="submit"
-            className="w-full bg-orange-600 hover:bg-orange-700 text-white"
+            className="w-full min-h-11 bg-orange-600 hover:bg-orange-700 text-white"
           >
             Continue
           </Button>
@@ -86,7 +86,7 @@ export default function AdminGate({ children }: AdminGateProps) {
 
         <div className="mt-6 text-center">
           <Link href="/">
-            <a className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-orange-400 transition-colors">
+            <a className="inline-flex items-center gap-2 min-h-11 px-3 text-sm text-slate-400 hover:text-orange-400 transition-colors">
               <Store size={16} />
               Back to store
             </a>

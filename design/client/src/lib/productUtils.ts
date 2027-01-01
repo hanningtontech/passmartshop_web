@@ -28,17 +28,55 @@ export type ProductWithVariants = {
   subProducts?: Variant[];
 };
 
+function hasVariantList(p: ProductWithVariants): boolean {
+  return (
+    p.hasVariants === true ||
+    (Array.isArray(p.subProducts) && p.subProducts.length > 0)
+  );
+}
+
 /** Primary variant when no specific variant is selected (e.g. first variant). */
 export function getPrimaryVariant(p: ProductWithVariants): Variant | undefined {
-  if (!p.hasVariants || !Array.isArray(p.subProducts) || p.subProducts.length === 0) {
+  if (!hasVariantList(p) || !Array.isArray(p.subProducts) || p.subProducts.length === 0) {
     return undefined;
   }
   return p.subProducts[0];
 }
 
+/** Lowest positive variant price, or 0 if none. */
+export function getMinVariantPrice(p: ProductWithVariants): number {
+  if (!Array.isArray(p.subProducts) || p.subProducts.length === 0) return 0;
+  let min = 0;
+  for (const sp of p.subProducts) {
+    if (sp?.price === undefined || sp.price === "") continue;
+    const n = Number(sp.price);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    if (min === 0 || n < min) min = n;
+  }
+  return min;
+}
+
 /** Display price: from selected/primary variant, else product basePrice/price. */
 export function getDisplayPrice(p: ProductWithVariants, selected?: Variant | null): number {
   const v = selected ?? getPrimaryVariant(p);
+  if (v && v.price !== undefined && v.price !== "") {
+    const n = Number(v.price);
+    if (!Number.isNaN(n) && n > 0) return n;
+  }
+  // When listing with no selection, prefer cheapest variant over a zero base price.
+  if (!selected && hasVariantList(p)) {
+    const min = getMinVariantPrice(p);
+    if (min > 0) return min;
+  }
+  if (typeof p.basePrice === "number" && !Number.isNaN(p.basePrice) && p.basePrice > 0) {
+    return p.basePrice;
+  }
+  if (typeof p.basePrice === "string") {
+    const n = parseFloat(p.basePrice);
+    if (!Number.isNaN(n) && n > 0) return n;
+  }
+  if (typeof p.price === "number" && !Number.isNaN(p.price) && p.price > 0) return p.price;
+  // Last resort: allow 0 from base/variant so callers still get a number.
   if (v && v.price !== undefined && v.price !== "") {
     const n = Number(v.price);
     if (!Number.isNaN(n)) return n;

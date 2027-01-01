@@ -138,23 +138,25 @@ export default function SimpleProductForm() {
     <AdminLayout>
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setLocation("/admin/products")}
-            className="p-2 hover:bg-gray-800 rounded-lg transition"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-slate-800 rounded-lg transition shrink-0"
+            aria-label="Back to products"
           >
-            <ChevronLeft className="h-6 w-6 text-gray-400" />
+            <ChevronLeft className="h-6 w-6 text-slate-400" />
           </button>
-          <div>
-            <h1 className="text-3xl font-bold text-white">Add New Product</h1>
-            <p className="text-gray-400">Create a new product with variants</p>
+          <div className="min-w-0">
+            <h1 className="text-2xl md:text-3xl font-bold text-white">Add New Product</h1>
+            <p className="text-sm md:text-base text-slate-400">Create a new product with variants</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5 md:space-y-6 pb-24 md:pb-0">
           {/* Basic Information */}
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-xl font-bold text-white">Basic Information</h2>
+          <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
+            <h2 className="text-lg md:text-xl font-bold text-white">Basic Information</h2>
 
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -166,7 +168,7 @@ export default function SimpleProductForm() {
                 value={formData.name}
                 onChange={handleInputChange}
                 placeholder="Enter product name"
-                className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
 
@@ -180,7 +182,7 @@ export default function SimpleProductForm() {
                 onChange={handleInputChange}
                 placeholder="Enter product description"
                 rows={4}
-                className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
 
@@ -192,7 +194,7 @@ export default function SimpleProductForm() {
                 name="categoryId"
                 value={formData.categoryId}
                 onChange={handleInputChange}
-                className="w-full bg-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
               >
                 <option value="">Select a category</option>
                 {categoriesQuery.data?.map((cat: any) => (
@@ -205,8 +207,8 @@ export default function SimpleProductForm() {
           </div>
 
           {/* Pricing & Stock */}
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-xl font-bold text-white">Pricing & Stock</h2>
+          <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
+            <h2 className="text-lg md:text-xl font-bold text-white">Pricing & Stock</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -220,7 +222,7 @@ export default function SimpleProductForm() {
                   onChange={handleInputChange}
                   placeholder="0.00"
                   step="0.01"
-                  className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -235,7 +237,7 @@ export default function SimpleProductForm() {
                   onChange={handleInputChange}
                   placeholder="0.00"
                   step="0.01"
-                  className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -249,63 +251,63 @@ export default function SimpleProductForm() {
                   value={formData.stockCount}
                   onChange={handleInputChange}
                   placeholder="0"
-                  className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
 
-            <div className="flex gap-6">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6">
+              <label className="flex items-center gap-3 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   name="isNew"
                   checked={formData.isNew}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded"
+                  className="w-5 h-5 rounded"
                 />
-                <span className="text-gray-300">Mark as New</span>
+                <span className="text-slate-300">Mark as New</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-3 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   name="featured"
                   checked={formData.featured}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded"
+                  className="w-5 h-5 rounded"
                 />
-                <span className="text-gray-300">Featured Product</span>
+                <span className="text-slate-300">Featured Product</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-3 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   name="inStock"
                   checked={formData.inStock}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded"
+                  className="w-5 h-5 rounded"
                 />
-                <span className="text-gray-300">In Stock</span>
+                <span className="text-slate-300">In Stock</span>
               </label>
             </div>
           </div>
 
           {/* Product Images */}
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-xl font-bold text-white">Product Images</h2>
+          <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
+            <h2 className="text-lg md:text-xl font-bold text-white">Product Images</h2>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="Enter image URL (e.g., https://example.com/image.jpg)"
-                className="flex-1 bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="flex-1 min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <Button
                 type="button"
                 onClick={handleAddImage}
-                className="bg-orange-600 hover:bg-orange-700 text-white"
+                className="bg-orange-600 hover:bg-orange-700 text-white min-h-11 w-full sm:w-auto shrink-0"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Image
@@ -313,13 +315,13 @@ export default function SimpleProductForm() {
             </div>
 
             {formData.images.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                 {formData.images.map((img, idx) => (
-                  <div key={idx} className="relative group">
+                  <div key={idx} className="relative">
                     <img
                       src={img}
                       alt={`Product ${idx + 1}`}
-                      className="w-full h-32 object-cover rounded-lg"
+                      className="w-full h-28 md:h-32 object-cover rounded-lg"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src =
                           "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect fill='%23333' width='100' height='100'/%3E%3Ctext x='50%' y='50%' fill='%23999' text-anchor='middle' dy='.3em'%3EImage%3C/text%3E%3C/svg%3E";
@@ -328,7 +330,8 @@ export default function SimpleProductForm() {
                     <button
                       type="button"
                       onClick={() => handleRemoveImage(idx)}
-                      className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 p-1 rounded opacity-0 group-hover:opacity-100 transition"
+                      className="absolute top-1.5 right-1.5 bg-red-600 hover:bg-red-700 min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg transition"
+                      aria-label={`Remove image ${idx + 1}`}
                     >
                       <X className="h-4 w-4 text-white" />
                     </button>
@@ -339,8 +342,8 @@ export default function SimpleProductForm() {
           </div>
 
           {/* Sub-Products/Variants */}
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-xl font-bold text-white">
+          <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
+            <h2 className="text-lg md:text-xl font-bold text-white">
               Product Variants (Optional)
             </h2>
             <p className="text-sm text-gray-400">
@@ -359,7 +362,7 @@ export default function SimpleProductForm() {
                     }))
                   }
                   placeholder="Variant name (e.g., Red, Large)"
-                  className="bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
 
                 <input
@@ -372,7 +375,7 @@ export default function SimpleProductForm() {
                     }))
                   }
                   placeholder="SKU"
-                  className="bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
 
                 <input
@@ -386,7 +389,7 @@ export default function SimpleProductForm() {
                   }
                   placeholder="Price"
                   step="0.01"
-                  className="bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
 
                 <input
@@ -399,7 +402,7 @@ export default function SimpleProductForm() {
                     }))
                   }
                   placeholder="Stock"
-                  className="bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="min-h-11 bg-slate-700 text-white placeholder-slate-500 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -407,7 +410,7 @@ export default function SimpleProductForm() {
                 type="button"
                 onClick={handleAddSubProduct}
                 variant="outline"
-                className="w-full bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"
+                className="w-full min-h-11 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Variant
@@ -419,18 +422,19 @@ export default function SimpleProductForm() {
                 {subProducts.map((sp) => (
                   <div
                     key={sp.id}
-                    className="flex items-center justify-between bg-gray-700 p-3 rounded-lg"
+                    className="flex items-center justify-between gap-3 bg-slate-700 p-3 rounded-lg"
                   >
-                    <div className="flex-1">
-                      <p className="text-white font-medium">{sp.name}</p>
-                      <p className="text-sm text-gray-400">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-medium truncate">{sp.name}</p>
+                      <p className="text-sm text-slate-400 break-words">
                         SKU: {sp.sku} | Price: ${sp.price} | Stock: {sp.stockCount}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveSubProduct(sp.id)}
-                      className="p-2 hover:bg-red-600 rounded transition"
+                      className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-red-600 rounded-lg transition shrink-0"
+                      aria-label={`Remove ${sp.name}`}
                     >
                       <X className="h-4 w-4 text-red-400" />
                     </button>
@@ -441,21 +445,23 @@ export default function SimpleProductForm() {
           </div>
 
           {/* Form Actions */}
-          <div className="flex gap-3">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white"
-            >
-              {isSubmitting ? "Creating..." : "Create Product"}
-            </Button>
+          <div className="fixed md:static bottom-0 inset-x-0 z-20 md:z-auto flex flex-col-reverse sm:flex-row gap-3 p-4 md:p-0 bg-slate-950/95 md:bg-transparent border-t md:border-0 border-slate-800 backdrop-blur supports-[backdrop-filter]:bg-slate-950/80"
+            style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+          >
             <Button
               type="button"
               onClick={() => setLocation("/admin/products")}
               variant="outline"
-              className="flex-1 bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"
+              className="flex-1 min-h-11 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
             >
               Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 min-h-11 bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              {isSubmitting ? "Creating..." : "Create Product"}
             </Button>
           </div>
         </form>

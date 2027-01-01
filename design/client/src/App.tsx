@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { CartProvider } from "./contexts/CartContext";
@@ -28,11 +28,12 @@ import AdminDashboard from "./pages/Admin/Dashboard";
 import AdminCategories from "./pages/Admin/Categories";
 import AdminCategoryForm from "./pages/Admin/CategoryForm";
 import AdminProducts from "./pages/Admin/Products";
-import SimpleProductForm from "./pages/Admin/SimpleProductForm";
 import AdminProductForm from "./pages/Admin/ProductForm";
 import AdminProductTypes from "./pages/Admin/ProductTypes";
 import AdminProductTypeFields from "./pages/Admin/ProductTypeFields";
 import AdminImportExport from "./pages/Admin/ImportExport";
+import AdminOrders from "./pages/Admin/Orders";
+import AdminOrderDetail from "./pages/Admin/OrderDetail";
 
 function StoreRouter() {
   return (
@@ -63,12 +64,23 @@ function AdminRouter() {
     <AdminGate>
       <Switch>
         <Route path="/admin" component={AdminDashboard} />
+        <Route path="/admin/login">
+          <Redirect to="/admin" />
+        </Route>
         <Route path="/admin/categories" component={AdminCategories} />
         <Route path="/admin/categories/add" component={AdminCategoryForm} />
-        <Route path="/admin/categories/:id/edit" component={AdminCategoryForm} />
+        <Route
+          path="/admin/categories/:id/edit"
+          component={AdminCategoryForm}
+        />
         <Route path="/admin/products" component={AdminProducts} />
-        <Route path="/admin/products/add" component={SimpleProductForm} />
-        <Route path="/admin/products/:id/edit" component={AdminProductForm} />
+        <Route path="/admin/products/add" component={AdminProductForm} />
+        <Route
+          path="/admin/products/:id/edit"
+          component={AdminProductForm}
+        />
+        <Route path="/admin/orders" component={AdminOrders} />
+        <Route path="/admin/orders/:id" component={AdminOrderDetail} />
         <Route path="/admin/product-types" component={AdminProductTypes} />
         <Route
           path="/admin/product-types/:id/fields"

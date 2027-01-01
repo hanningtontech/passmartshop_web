@@ -127,6 +127,7 @@ export default function Checkout() {
         shippingCost: variables.shippingCost ?? 0,
         tax: variables.tax ?? 0,
         total: variables.total,
+        currency: "KSh",
         paymentMethod: variables.paymentMethod,
         paymentStatus,
         mpesaTransactionCode: variables.mpesaTransactionCode ?? null,
@@ -135,6 +136,7 @@ export default function Checkout() {
         username: (variables as any).username ?? null,
         items: variables.items.map((i) => ({
           productId: i.productId,
+          name: i.productName,
           productName: i.productName,
           quantity: i.quantity,
           price: i.price,
