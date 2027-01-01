@@ -1,311 +1,79 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'wouter'
-import {
-  Package,
-  Layers,
-  ShoppingCart,
-  TrendingUp,
-  Plus,
-  ArrowRight,
-  Database,
-  Cloud,
-  Zap,
-} from 'lucide-react'
-import AdminLayout from '@/components/AdminLayout'
-import { Skeleton } from '@/components/ui/skeleton'
-import { db, collection, isFirebaseConfigured } from '@/lib/firebase'
-import { getDocs, query, orderBy } from 'firebase/firestore'
-import { normalizePaymentStatus } from '@/types/order'
+import { ArrowRight, Image, Megaphone, Palette, Plus } from "lucide-react";
+import { Link } from "wouter";
+import AdminLayout, { PageTitle } from "@/components/AdminLayout";
+import { useStore } from "@/contexts/SettingsContext";
+import { useProductsCatalog } from "@/hooks/useCatalog";
+import { useOrders } from "@/hooks/useOrders";
+import { isAvailable, ShopProduct, useShopData } from "@/hooks/useShopData";
+import { formatCurrency } from "@/lib/imageUtils";
+import { getPricing } from "@/lib/pricing";
+import { getThumbnail } from "@/lib/productUtils";
+import { adState, kenyaTime } from "@/lib/storeSettings";
+import { PaidPill, StepPill } from "./Orders";
 
-const INITIAL_STATS = {
-  totalCategories: 0,
-  totalProducts: 0,
-  totalOrders: 0,
-  totalRevenue: 0,
+type Issue = { text: string; href: string };
+
+function findIssues(products: ShopProduct[], known: (id?: string) => boolean): Issue[] {
+  const out: Issue[] = [];
+  const say = (list: ShopProduct[], one: string, many: string, filter: string) => {
+    if (list.length) out.push({ text: list.length === 1 ? `${list[0].name}: ${one}` : `${list.length} products ${many}`, href: list.length === 1 ? `/admin/products/${list[0].id}/edit` : `/admin/products?show=${filter}` });
+  };
+  const visible = products.filter((p) => p.hidden !== true);
+  say(visible.filter((p) => getPricing(p, null, false).price <= 0), "no price", "have no price", "noprice");
+  say(visible.filter((p) => !getThumbnail(p)), "no picture", "have no picture", "nopicture");
+  say(visible.filter((p) => !known(p.categoryId)), "no category", "have no category", "nocategory");
+  say(visible.filter((p) => !isAvailable(p)), "out of stock", "are out of stock", "out");
+  say(visible.filter((p) => p.flashSale && !p.subProducts?.length && !getPricing(p, null, true).flash), "in the flash sale, but without a lower price", "are in the flash sale without a lower price", "flash");
+  const names = new Map<string, ShopProduct[]>();
+  for (const p of visible) { const k = (p.name ?? "").trim().toLowerCase(); names.set(k, [...(names.get(k) ?? []), p]); }
+  names.forEach((same) => same.length > 1 && out.push({ text: `${same[0].name}: listed ${same.length} times`, href: `/admin/products?q=${encodeURIComponent(same[0].name)}` }));
+  return out;
 }
 
-function formatKsh(amount: number) {
-  return `KSh ${amount.toLocaleString('en-KE', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`
-}
-
-export default function AdminDashboard() {
-  const [stats, setStats] = useState(INITIAL_STATS)
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) {
-      setLoading(false)
-      return
-    }
-    async function load() {
-      setFetchError(null)
-      const errors: string[] = []
-      try {
-        // Fetch independently so one permission failure does not zero the whole dashboard.
-        const [catResult, prodResult, ordersResult] = await Promise.allSettled([
-          getDocs(query(collection(db, 'categories'), orderBy('displayOrder', 'asc'))).catch(() =>
-            getDocs(collection(db, 'categories'))
-          ),
-          getDocs(collection(db, 'products')),
-          getDocs(collection(db, 'orders')),
-        ])
-
-        const catSnap = catResult.status === 'fulfilled' ? catResult.value : null
-        const prodSnap = prodResult.status === 'fulfilled' ? prodResult.value : null
-        const ordersSnap = ordersResult.status === 'fulfilled' ? ordersResult.value : null
-
-        if (catResult.status === 'rejected') errors.push(`categories: ${catResult.reason?.message ?? 'failed'}`)
-        if (prodResult.status === 'rejected') errors.push(`products: ${prodResult.reason?.message ?? 'failed'}`)
-        if (ordersResult.status === 'rejected') errors.push(`orders: ${ordersResult.reason?.message ?? 'failed'}`)
-
-        let totalRevenue = 0
-        ordersSnap?.forEach((docSnap) => {
-          const d = docSnap.data()
-          const status = normalizePaymentStatus(d.paymentStatus)
-          if (status !== 'completed') return
-          const total = typeof d.total === 'number' ? d.total : Number(d.total)
-          if (Number.isFinite(total)) totalRevenue += total
-        })
-
-        setStats({
-          totalCategories: catSnap?.size ?? 0,
-          totalProducts: prodSnap?.size ?? 0,
-          totalOrders: ordersSnap?.size ?? 0,
-          totalRevenue,
-        })
-        if (errors.length) setFetchError(errors.join('; '))
-      } catch (err) {
-        console.error('[AdminDashboard] fetch failed', err)
-        setFetchError(
-          err instanceof Error ? err.message : 'Failed to load dashboard stats from Firestore'
-        )
-        setStats(INITIAL_STATS)
-      } finally {
-        setLoading(false)
-      }
-    }
-    void load()
-  }, [])
-
-  const statCardIconBg: Record<string, string> = {
-    orange: 'bg-orange-500/20',
-    blue: 'bg-blue-500/20',
-    green: 'bg-green-500/20',
-    purple: 'bg-purple-500/20',
-  }
-  const statCardIconColor: Record<string, string> = {
-    orange: 'text-orange-400',
-    blue: 'text-blue-400',
-    green: 'text-green-400',
-    purple: 'text-purple-400',
-  }
-
-  const StatCard = ({
-    label,
-    value,
-    icon: Icon,
-    color,
-  }: {
-    label: string
-    value: string | number
-    icon: React.ComponentType<{ className?: string }>
-    color: string
-  }) => (
-    <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 hover:border-gray-600 transition">
-      <div className="flex items-start justify-between mb-4">
-        <div className={`p-3 rounded-lg ${statCardIconBg[color]}`}>
-          <Icon className={`h-6 w-6 ${statCardIconColor[color]}`} />
-        </div>
-      </div>
-      <p className="text-gray-400 text-sm font-medium mb-2">{label}</p>
-      {loading ? (
-        <Skeleton className="h-8 w-20 bg-gray-700" />
-      ) : (
-        <p className="text-3xl font-bold text-white">{value}</p>
-      )}
-    </div>
-  )
-
-  const QuickActionCard = ({
-    icon: Icon,
-    label,
-    description,
-    to,
-  }: {
-    icon: React.ComponentType<{ className?: string }>
-    label: string
-    description: string
-    to: string
-  }) => (
-    <Link
-      href={to}
-      className="group bg-gray-800 rounded-lg p-6 border border-gray-700 hover:border-gray-600 transition block"
-    >
-      <div className="flex items-start justify-between mb-4">
-        <div className="p-3 rounded-lg bg-orange-500/20 group-hover:scale-110 transition-transform">
-          <Icon className="h-6 w-6 text-orange-400" />
-        </div>
-        <ArrowRight
-          size={20}
-          className="text-orange-400 group-hover:translate-x-1 transition-transform"
-        />
-      </div>
-      <h3 className="text-white font-bold mb-1">{label}</h3>
-      <p className="text-gray-400 text-sm">{description}</p>
-    </Link>
-  )
-
+export default function Dashboard() {
+  const orders = useOrders();
+  const shop = useShopData();
+  const all = useProductsCatalog();
+  const { settings, ads, flashOn } = useStore();
+  const list = orders.data ?? [];
+  const open = list.filter((o) => ["pending", "processing"].includes(o.step));
+  const month = list.filter((o) => o.at > Date.now() - 30 * 864e5 && o.step !== "cancelled");
+  const money = list.filter((o) => o.paid === "awaiting_verification" && o.step !== "cancelled").length;
+  const daysLeft = Math.ceil((kenyaTime(settings.flash.end) - Date.now()) / 864e5);
+  const issues = all.data && !shop.loading ? findIssues(all.data as unknown as ShopProduct[], (id) => shop.pathOf(id).length > 0) : [];
+  if (settings.flash.on && !flashOn) issues.unshift({ text: "The flash sale has ended. Set a new end date or switch it off.", href: "/admin/design" });
+  const figures = [
+    ["Orders to handle", String(open.length), "/admin/orders"],
+    ["M-Pesa to check", String(money), "/admin/orders"],
+    ["Ordered in 30 days", `KSh ${formatCurrency(month.reduce((n, o) => n + o.total, 0))}`, "/admin/orders"],
+    ["Products in the shop", String(shop.all.length), "/admin/products"],
+  ];
+  const tool = "flex h-14 items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 text-[15px] font-semibold hover:border-orange-500 hover:text-orange-700";
   return (
     <AdminLayout>
-      <div className="space-y-8">
-        {!isFirebaseConfigured && (
-          <div className="rounded-lg border border-orange-500/40 bg-orange-900/20 px-4 py-3 text-sm text-orange-200">
-            Firebase is not fully configured. Check VITE_FIREBASE_* env vars and rebuild.
-          </div>
-        )}
-        {fetchError && (
-          <div className="rounded-lg border border-red-500/40 bg-red-900/20 px-4 py-3 text-sm text-red-200">
-            Dashboard fetch failed: {fetchError}
-          </div>
-        )}
-
-        <div>
-          <h1 className="text-2xl md:text-4xl font-bold text-white mb-2">Dashboard</h1>
-          <p className="text-gray-400">
-            Welcome back! Here's your store overview at a glance.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          <StatCard
-            label="Total Products"
-            value={stats.totalProducts}
-            icon={Package}
-            color="blue"
-          />
-          <StatCard
-            label="Total Categories"
-            value={stats.totalCategories}
-            icon={Layers}
-            color="green"
-          />
-          <StatCard
-            label="Total Orders"
-            value={stats.totalOrders}
-            icon={ShoppingCart}
-            color="orange"
-          />
-          <StatCard
-            label="Total Revenue (completed)"
-            value={formatKsh(stats.totalRevenue)}
-            icon={TrendingUp}
-            color="purple"
-          />
-        </div>
-
-        <div>
-          <h2 className="text-2xl font-bold text-white mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <QuickActionCard
-              icon={Plus}
-              label="Add Product"
-              description="Create a new product listing"
-              to="/admin/products/add"
-            />
-            <QuickActionCard
-              icon={Package}
-              label="All Products"
-              description="View and manage products"
-              to="/admin/products"
-            />
-            <QuickActionCard
-              icon={Layers}
-              label="Manage Categories"
-              description="View and edit categories"
-              to="/admin/categories"
-            />
-            <QuickActionCard
-              icon={Zap}
-              label="Import/Export"
-              description="Bulk operations"
-              to="/admin/import-export"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1">
-            <h2 className="text-xl font-bold text-white mb-4">System Status</h2>
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Database size={18} className="text-blue-400" />
-                    <span className="text-gray-300 font-medium text-sm">Database</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                    <span className="text-xs text-green-400">Connected</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Cloud size={18} className="text-purple-400" />
-                    <span className="text-gray-300 font-medium text-sm">Backblaze S3</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                    <span className="text-xs text-green-400">Ready</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Zap size={18} className="text-yellow-400" />
-                    <span className="text-gray-300 font-medium text-sm">API Server</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                    <span className="text-xs text-green-400">Running</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-2">
-            <h2 className="text-xl font-bold text-white mb-4">Recent Activity</h2>
-            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
-              <div className="space-y-4">
-                <div className="flex items-center gap-4 pb-4 border-b border-gray-700">
-                  <div className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium text-sm">Admin dashboard initialized</p>
-                    <p className="text-gray-400 text-xs mt-1">Just now</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 pb-4 border-b border-gray-700">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium text-sm">System ready for product management</p>
-                    <p className="text-gray-400 text-xs mt-1">Just now</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium text-sm">All systems operational</p>
-                    <p className="text-gray-400 text-xs mt-1">Just now</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <PageTitle title="Overview" />
+      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:grid-cols-4">
+        {figures.map(([label, value, href], i) => <Link key={label} href={href} className={`block p-4 hover:bg-orange-50 md:p-5 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""} border-stone-200`}><dt className="text-sm text-stone-600">{label}</dt><dd className="mt-1 text-xl font-bold tabular-nums md:text-2xl">{orders.isError && i < 3 ? "–" : orders.isLoading && i < 3 ? "…" : value}</dd></Link>)}
+      </dl>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link href="/admin/products/add" className={tool}><Plus className="h-5 w-5 text-orange-600" />Add a product</Link>
+        <Link href="/admin/create" className={tool}><Image className="h-5 w-5 text-orange-600" />Make a picture</Link>
+        <Link href="/admin/ads" className={tool}><Megaphone className="h-5 w-5 text-orange-600" />Ads, {ads.filter((a) => adState(a) === "on").length} showing</Link>
+        <Link href="/admin/design" className={tool}><Palette className="h-5 w-5 text-orange-600" />Shop design</Link>
+      </div>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+        <section>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold sm:text-lg md:text-xl">Orders to handle</h2><Link href="/admin/orders" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-orange-700">All orders<ArrowRight className="h-4 w-4" /></Link></div>
+          {orders.isError ? <div className="rounded-2xl bg-red-100 p-5 text-red-900">The orders did not load. Check your internet.</div> : open.length ? (
+            <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">{open.slice(0, 8).map((o) => <li key={o.id}><Link href={`/admin/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 p-4 hover:bg-orange-50"><span className="min-w-0 flex-1 basis-40"><b className="block truncate">{o.customerName}</b><span className="line-clamp-1 text-sm text-stone-600">{o.items.map((i) => i.productName ?? i.name).join(", ")}</span></span><span className="flex gap-1.5"><StepPill step={o.step} /><PaidPill paid={o.paid} /></span><b className="whitespace-nowrap">KSh {formatCurrency(o.total)}</b></Link></li>)}</ul>
+          ) : <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-stone-600">{orders.isLoading ? "Loading" : "Nothing waiting."}</div>}
+        </section>
+        <section>
+          <h2 className="mb-3 flex min-h-10 items-center text-lg font-bold sm:text-lg md:text-xl">To fix in the shop</h2>
+          {issues.length ? <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">{issues.slice(0, 10).map((i) => <li key={i.text}><Link href={i.href} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-orange-50"><span className="line-clamp-2">{i.text}</span><ArrowRight className="h-4 w-4 shrink-0 text-stone-400" /></Link></li>)}</ul> : <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-stone-600">{shop.loading ? "Loading" : "Everything looks right."}</div>}
+          {flashOn && daysLeft > 0 && <span className="mt-3 block text-sm text-stone-600">The flash sale ends in {daysLeft} {daysLeft === 1 ? "day" : "days"}.</span>}
+        </section>
       </div>
     </AdminLayout>
-  )
+  );
 }

@@ -212,6 +212,7 @@ describe("appRouter", () => {
       const result = await caller.orders.create({
         customerEmail: "test@example.com",
         customerName: "John Doe",
+        customerPhone: "0712345678",
         shippingAddress: "123 Main St",
         items: [
           {
@@ -223,6 +224,7 @@ describe("appRouter", () => {
         ],
         subtotal: 99.99,
         total: 119.99,
+        paymentMethod: "Cash on Delivery",
       });
 
       expect(result).toBeDefined();
@@ -230,13 +232,14 @@ describe("appRouter", () => {
       expect(result).toHaveProperty("orderNumber");
     });
 
-    it("should get order by id", async () => {
-      const caller = appRouter.createCaller(createMockContext());
-      const result = await caller.orders.getById({ id: 1 });
+    it("should only show an order to its owner or an admin", async () => {
+      const person = (id: number, role: "user" | "admin") => ({ id, role, openId: `u${id}`, name: "A", email: null, loginMethod: "x", createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() });
+      const read = (user?: unknown) => appRouter.createCaller(createMockContext(user)).orders.getById({ id: 1 });
 
-      expect(result).toBeDefined();
-      expect(result?.id).toBe(1);
-      expect(result?.orderNumber).toBe("ORD-123");
+      await expect(read()).rejects.toThrow();
+      expect(await read(person(2, "user"))).toBeNull();
+      expect((await read(person(1, "user")))?.orderNumber).toBe("ORD-123");
+      expect((await read(person(9, "admin")))?.orderNumber).toBe("ORD-123");
     });
 
     it("should get user orders when authenticated", async () => {

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, Package, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/imageUtils";
-import { STORE_PHONE, STORE_PHONE_E164 } from "@/config/site";
+import { doc, getDoc } from "firebase/firestore";
+import { useStore } from "@/contexts/SettingsContext";
+import { db } from "@/lib/firebase";
+import { whatsappLink } from "@/lib/storeSettings";
 
 export default function TrackOrder() {
   usePageMeta({
@@ -12,6 +15,7 @@ export default function TrackOrder() {
     description: "Track your Passmartshop order with order number and phone.",
     canonicalPath: "/track-order",
   });
+  const { settings: { shop } } = useStore();
   const [orderNumber, setOrderNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [submitted, setSubmitted] = useState<{ orderNumber: string; phone: string } | null>(
@@ -37,10 +41,20 @@ export default function TrackOrder() {
     setSubmitted({ orderNumber: on, phone: ph });
   };
 
-  const result = trackQuery.data;
+  const found = trackQuery.data;
+  const [news, setNews] = useState<{ status?: string; paymentStatus?: string } | null>(null);
+  // The shop's newest step for this order, written when the admin changes it.
+  useEffect(() => {
+    setNews(null);
+    if (!found?.orderNumber) return;
+    let gone = false;
+    getDoc(doc(db, "tracking", found.orderNumber)).then((s) => !gone && s.exists() && setNews(s.data())).catch(() => {});
+    return () => { gone = true; };
+  }, [found?.orderNumber]);
+  const result = found && { ...found, status: news?.status ?? found.status, paymentStatus: news?.paymentStatus ?? found.paymentStatus };
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-8">
+    <div className="bg-background">
       <div className="container mx-auto px-4 py-10 max-w-md">
         <h1 className="text-2xl md:text-3xl font-bold mb-2">Track Your Order</h1>
         <p className="text-gray-600 mb-8 text-sm md:text-base">
@@ -57,7 +71,7 @@ export default function TrackOrder() {
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="e.g. PSM-1797336318711-O9HVFMNXH"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
               required
             />
           </div>
@@ -70,13 +84,13 @@ export default function TrackOrder() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="07xx xxx xxx"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
               required
             />
           </div>
           <Button
             type="submit"
-            className="w-full h-11 bg-orange-500 hover:bg-orange-600 text-white"
+            className="w-full h-11 bg-orange-600 hover:bg-orange-700 text-white"
             disabled={trackQuery.isFetching}
           >
             <Search className="h-4 w-4 mr-2 inline" />
@@ -89,7 +103,7 @@ export default function TrackOrder() {
             <AlertCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
             <p className="text-sm text-red-800">
               We couldn&apos;t reach the server. Check your connection and try again, or WhatsApp{" "}
-              {STORE_PHONE}.
+              {shop.phone}.
             </p>
           </div>
         )}
@@ -103,7 +117,7 @@ export default function TrackOrder() {
                 Check the order number and phone. Need help?{" "}
                 <a
                   className="text-orange-600 underline"
-                  href={`https://wa.me/${STORE_PHONE_E164.replace(/\D/g, "")}`}
+                  href={whatsappLink(shop, `Hello ${shop.name}, where is my order ${submitted.orderNumber}?`)}
                   target="_blank"
                   rel="noreferrer"
                 >

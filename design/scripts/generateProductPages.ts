@@ -8,7 +8,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { initializeApp } from "firebase/app";
-import { collection, getDocs, getFirestore } from "firebase/firestore";
+import { collection, doc as ref, getDoc, getDocs, getFirestore } from "firebase/firestore";
+import { getPricing } from "../client/src/lib/pricing";
+import { cleanSettings, flashRunning, kenyaTime, type StoreSettings } from "../client/src/lib/storeSettings";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -103,12 +105,14 @@ function getSpaAssetTags(): string {
   return tags.join("\n");
 }
 
-function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string) {
+function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string, settings: StoreSettings) {
   const name = String(data.name || data.title || "Product");
   const rawDesc = String(data.description || data.shortDescription || `${name} – shop at Passmartshop Kenya.`);
   const description = rawDesc.replace(/\s+/g, " ").trim().slice(0, 300);
   const image = firstImage(data);
-  const price = data.price ?? data.salePrice;
+  // The same price as in the shop; a flash price says until when it counts.
+  const { price, flash } = getPricing(data as never, null, flashRunning(settings.flash));
+  const inStock = data.inStock !== false;
   const url = `${SITE_URL}/product/${id}`;
 
   const productLd: Record<string, unknown> = {
@@ -119,13 +123,14 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
     url,
     brand: { "@type": "Brand", name: "Passmartshop" },
   };
-  if (price != null && price !== "") {
+  if (price > 0) {
     productLd.offers = {
       "@type": "Offer",
       url,
       priceCurrency: "KES",
       price: String(price),
-      availability: "https://schema.org/InStock",
+      availability: `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`,
+      ...(flash && settings.flash.end ? { priceValidUntil: new Date(kenyaTime(settings.flash.end)).toISOString() } : {}),
     };
   }
 
@@ -147,7 +152,7 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(name)} | Passmartshop</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="canonical" href="${escapeHtml(url)}" />
@@ -164,7 +169,9 @@ function buildHtml(id: string, data: Record<string, unknown>, spaAssets: string)
   <meta name="twitter:title" content="${escapeHtml(name)} | Passmartshop" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(image)}" />
-  <script type="application/ld+json">${JSON.stringify(graphLd)}</script>
+  <script type="application/ld+json">${JSON.stringify(graphLd).replace(/</g, "\\u003c")}</script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 ${spaAssets}
 </head>
 <body>
@@ -196,17 +203,21 @@ async function main() {
 
   mkdirSync(OUT_DIR, { recursive: true });
   let count = 0;
+  // Until the admin saves a design for the first time there are only the built-in settings.
+  const saved = await getDoc(ref(db, "settings", "shop")).catch(() => null);
+  const settings = cleanSettings(saved?.data()?.value);
   for (const doc of snap.docs) {
+    if (doc.data().hidden === true) continue;
     const dir = path.join(OUT_DIR, doc.id);
     mkdirSync(dir, { recursive: true });
-    const html = buildHtml(doc.id, doc.data() as Record<string, unknown>, spaAssets);
+    const html = buildHtml(doc.id, doc.data() as Record<string, unknown>, spaAssets, settings);
     writeFileSync(path.join(dir, "index.html"), html, "utf8");
     count++;
   }
   console.log(`Wrote ${count} product HTML shells to ${OUT_DIR}`);
 }
 
-main().catch((err) => {
+main().then(() => process.exit(0)).catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -220,14 +220,14 @@ export default function AdminCategories() {
       const isFormOpen = expandingParentId === category.id
       return (
         <Fragment key={category.id}>
-          <tr className="hover:bg-gray-700/80 transition">
-            <td className="px-6 py-4 text-white font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
+          <tr className="hover:bg-stone-100 transition">
+            <td className="px-6 py-4 text-stone-900 font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
               <span className="inline-flex items-center gap-1">
                 {hasChildren ? (
                   <button
                     type="button"
                     onClick={() => toggleExpanded(category.id)}
-                    className="p-0.5 rounded hover:bg-gray-600 text-gray-400 hover:text-white"
+                    className="p-0.5 rounded hover:bg-stone-200 text-stone-600 hover:text-stone-900"
                     aria-label={isExpanded ? 'Collapse' : 'Expand'}
                   >
                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -235,21 +235,21 @@ export default function AdminCategories() {
                 ) : (
                   <span className="w-5 inline-block" />
                 )}
-                {depth > 0 && <span className="text-gray-500">↳</span>}
+                {depth > 0 && <span className="text-stone-500">↳</span>}
                 {category.name}
               </span>
             </td>
-            <td className="px-6 py-4 text-gray-400">{category.slug}</td>
-            <td className="px-6 py-4 text-gray-400">{category.displayOrder}</td>
-            <td className="px-6 py-4 text-gray-400">
-              <span className="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
+            <td className="px-6 py-4 text-stone-600">{category.slug}</td>
+            <td className="px-6 py-4 text-stone-600">{category.displayOrder}</td>
+            <td className="px-6 py-4 text-stone-600">
+              <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
             </td>
             <td className="px-6 py-4 text-right">
-              <div className="flex justify-end gap-2 flex-wrap">
+              <div className="flex justify-end gap-2">
                 <Button
                   size="sm"
                   variant="outline"
-                  className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"
+                  className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700"
                   title="Add subcategory"
                   onClick={() => openSubcategoryForm(category.id)}
                 >
@@ -257,33 +257,33 @@ export default function AdminCategories() {
                   Add subcategory
                 </Button>
                 <Link href={`/admin/categories/${category.id}/edit`}>
-                  <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300">
+                  <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700">
                     <Edit className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Button size="sm" variant="outline" className="bg-red-900/30 hover:bg-red-800/40 border-red-600 text-red-400" onClick={() => void handleDelete(category.id, category.name)}>
+                <Button size="sm" variant="outline" className="bg-white hover:bg-red-50 border-red-300 text-red-700" onClick={() => void handleDelete(category.id, category.name)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
             </td>
           </tr>
           {isFormOpen && (
-            <tr className="bg-gray-700/50">
+            <tr className="bg-stone-100">
               <td colSpan={5} className="px-6 py-4" style={{ paddingLeft: `${36 + depth * 20}px` }}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-gray-400 text-sm">New subcategory under &quot;{category.name}&quot;</span>
+                  <span className="text-stone-600 text-sm">New subcategory under &quot;{category.name}&quot;</span>
                   <input
                     type="text"
                     value={newSubName}
                     onChange={(e) => setNewSubName(e.target.value)}
                     placeholder="Subcategory name"
-                    className="bg-gray-700 text-white rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="bg-stone-100 text-stone-900 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSubcategory(category.id))}
                   />
                   <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={() => handleAddSubcategory(category.id)} disabled={adding || !newSubName.trim()}>
                     {adding ? 'Adding...' : 'Add'}
                   </Button>
-                  <Button size="sm" variant="outline" className="border-gray-600 text-gray-400" onClick={() => { setExpandingParentId(null); setNewSubName('') }}>
+                  <Button size="sm" variant="outline" className="border-stone-300 text-stone-600" onClick={() => { setExpandingParentId(null); setNewSubName('') }}>
                     Cancel
                   </Button>
                 </div>
@@ -300,14 +300,14 @@ export default function AdminCategories() {
       <div className="space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Categories</h1>
-            <p className="text-gray-400">Manage product categories and subcategories</p>
+            <h1 className="text-3xl font-bold text-stone-900 mb-2">Categories</h1>
+            <p className="text-stone-600">Manage product categories and subcategories</p>
           </div>
           <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"
-              className="border-gray-600 text-gray-300 hover:bg-gray-800"
+              className="border-stone-300 text-stone-700 hover:bg-white"
               onClick={() => void handleSeedDefaults()}
               disabled={seeding || !isFirebaseConfigured}
             >
@@ -322,7 +322,7 @@ export default function AdminCategories() {
           </div>
         </div>
 
-        <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+        <div className="bg-white rounded-lg p-4 border border-stone-200">
           <input
             type="text"
             placeholder="Search categories..."
@@ -331,38 +331,38 @@ export default function AdminCategories() {
               setSearchQuery(e.target.value)
               setPage(1)
             }}
-            className="w-full bg-gray-700 text-white placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            className="w-full bg-stone-100 text-stone-900 placeholder-stone-400 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
           />
         </div>
 
-        <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-700 border-b border-gray-600">
+              <thead className="bg-stone-100 border-b border-stone-300">
                 <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Slug</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Display Order</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Products</th>
-                  <th className="px-6 py-4 text-right text-sm font-semibold text-gray-300">Actions</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Slug</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Display Order</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Products</th>
+                  <th className="px-6 py-4 text-right text-sm font-semibold text-stone-700">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-700">
+              <tbody className="divide-y divide-stone-200">
                 {loading ? (
                   [...Array(5)].map((_, i) => (
-                    <tr key={i} className="hover:bg-gray-700/80 transition">
-                      <td className="px-6 py-4"><Skeleton className="h-4 w-32 bg-gray-700" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-4 w-24 bg-gray-700" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-4 w-12 bg-gray-700" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-4 w-12 bg-gray-700" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-4 w-20 bg-gray-700" /></td>
+                    <tr key={i} className="hover:bg-stone-100 transition">
+                      <td className="px-6 py-4"><Skeleton className="h-4 w-32 bg-stone-100" /></td>
+                      <td className="px-6 py-4"><Skeleton className="h-4 w-24 bg-stone-100" /></td>
+                      <td className="px-6 py-4"><Skeleton className="h-4 w-12 bg-stone-100" /></td>
+                      <td className="px-6 py-4"><Skeleton className="h-4 w-12 bg-stone-100" /></td>
+                      <td className="px-6 py-4"><Skeleton className="h-4 w-20 bg-stone-100" /></td>
                     </tr>
                   ))
                 ) : filtered.length > 0 ? (
                   <>
-                    <tr className="border-b border-gray-600 bg-gray-800/80">
+                    <tr className="border-b border-stone-300 bg-white">
                       <td colSpan={5} className="px-6 py-3">
-                        <Link href="/admin/categories/add" className="text-orange-400 hover:text-orange-300 text-sm font-medium inline-flex items-center gap-1">
+                        <Link href="/admin/categories/add" className="text-orange-700 hover:text-orange-800 text-sm font-medium inline-flex items-center gap-1">
                           <Plus className="h-4 w-4" />
                           Add new main category
                         </Link>
@@ -371,37 +371,37 @@ export default function AdminCategories() {
                     {searchQuery.trim() ? (
                       pagedFiltered.map(({ category, depth }) => (
                         <Fragment key={category.id}>
-                          <tr className="hover:bg-gray-700/80 transition">
-                            <td className="px-6 py-4 text-white font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
-                              {depth > 0 && <span className="text-gray-500 mr-2">↳</span>}
+                          <tr className="hover:bg-stone-100 transition">
+                            <td className="px-6 py-4 text-stone-900 font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
+                              {depth > 0 && <span className="text-stone-500 mr-2">↳</span>}
                               {category.name}
                             </td>
-                            <td className="px-6 py-4 text-gray-400">{category.slug}</td>
-                            <td className="px-6 py-4 text-gray-400">{category.displayOrder}</td>
-                            <td className="px-6 py-4 text-gray-400">
-                              <span className="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
+                            <td className="px-6 py-4 text-stone-600">{category.slug}</td>
+                            <td className="px-6 py-4 text-stone-600">{category.displayOrder}</td>
+                            <td className="px-6 py-4 text-stone-600">
+                              <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
                             </td>
                             <td className="px-6 py-4 text-right">
-                              <div className="flex justify-end gap-2 flex-wrap">
-                                <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300" title="Add subcategory" onClick={() => openSubcategoryForm(category.id)}>
+                              <div className="flex justify-end gap-2">
+                                <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700" title="Add subcategory" onClick={() => openSubcategoryForm(category.id)}>
                                   <FolderPlus className="h-4 w-4 mr-1" />
                                   Add subcategory
                                 </Button>
                                 <Link href={`/admin/categories/${category.id}/edit`}>
-                                  <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"><Edit className="h-4 w-4" /></Button>
+                                  <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700"><Edit className="h-4 w-4" /></Button>
                                 </Link>
-                                <Button size="sm" variant="outline" className="bg-red-900/30 hover:bg-red-800/40 border-red-600 text-red-400" onClick={() => void handleDelete(category.id, category.name)}><Trash2 className="h-4 w-4" /></Button>
+                                <Button size="sm" variant="outline" className="bg-white hover:bg-red-50 border-red-300 text-red-700" onClick={() => void handleDelete(category.id, category.name)}><Trash2 className="h-4 w-4" /></Button>
                               </div>
                             </td>
                           </tr>
                           {expandingParentId === category.id && (
-                            <tr className="bg-gray-700/50">
+                            <tr className="bg-stone-100">
                               <td colSpan={5} className="px-6 py-4" style={{ paddingLeft: `${36 + depth * 20}px` }}>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-gray-400 text-sm">New subcategory under &quot;{category.name}&quot;</span>
-                                  <input type="text" value={newSubName} onChange={(e) => setNewSubName(e.target.value)} placeholder="Subcategory name" className="bg-gray-700 text-white rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-orange-500" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSubcategory(category.id))} />
+                                  <span className="text-stone-600 text-sm">New subcategory under &quot;{category.name}&quot;</span>
+                                  <input type="text" value={newSubName} onChange={(e) => setNewSubName(e.target.value)} placeholder="Subcategory name" className="bg-stone-100 text-stone-900 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-orange-500" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSubcategory(category.id))} />
                                   <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={() => handleAddSubcategory(category.id)} disabled={adding || !newSubName.trim()}>{adding ? 'Adding...' : 'Add'}</Button>
-                                  <Button size="sm" variant="outline" className="border-gray-600 text-gray-400" onClick={() => { setExpandingParentId(null); setNewSubName('') }}>Cancel</Button>
+                                  <Button size="sm" variant="outline" className="border-stone-300 text-stone-600" onClick={() => { setExpandingParentId(null); setNewSubName('') }}>Cancel</Button>
                                 </div>
                               </td>
                             </tr>
@@ -410,26 +410,26 @@ export default function AdminCategories() {
                       ))
                     ) : (
                       pagedFiltered.map(({ category, depth }) => (
-                        <tr key={category.id} className="hover:bg-gray-700/80 transition">
-                          <td className="px-6 py-4 text-white font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
-                            {depth > 0 && <span className="text-gray-500 mr-2">↳</span>}
+                        <tr key={category.id} className="hover:bg-stone-100 transition">
+                          <td className="px-6 py-4 text-stone-900 font-medium" style={{ paddingLeft: `${16 + depth * 20}px` }}>
+                            {depth > 0 && <span className="text-stone-500 mr-2">↳</span>}
                             {category.name}
                           </td>
-                          <td className="px-6 py-4 text-gray-400">{category.slug}</td>
-                          <td className="px-6 py-4 text-gray-400">{category.displayOrder}</td>
-                          <td className="px-6 py-4 text-gray-400">
-                            <span className="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
+                          <td className="px-6 py-4 text-stone-600">{category.slug}</td>
+                          <td className="px-6 py-4 text-stone-600">{category.displayOrder}</td>
+                          <td className="px-6 py-4 text-stone-600">
+                            <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-sm">{productCountByCategoryId[category.id] ?? 0}</span>
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <div className="flex justify-end gap-2 flex-wrap">
-                              <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300" title="Add subcategory" onClick={() => openSubcategoryForm(category.id)}>
+                            <div className="flex justify-end gap-2">
+                              <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700" title="Add subcategory" onClick={() => openSubcategoryForm(category.id)}>
                                 <FolderPlus className="h-4 w-4 mr-1" />
                                 Add subcategory
                               </Button>
                               <Link href={`/admin/categories/${category.id}/edit`}>
-                                <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300"><Edit className="h-4 w-4" /></Button>
+                                <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700"><Edit className="h-4 w-4" /></Button>
                               </Link>
-                              <Button size="sm" variant="outline" className="bg-red-900/30 hover:bg-red-800/40 border-red-600 text-red-400" onClick={() => void handleDelete(category.id, category.name)}><Trash2 className="h-4 w-4" /></Button>
+                              <Button size="sm" variant="outline" className="bg-white hover:bg-red-50 border-red-300 text-red-700" onClick={() => void handleDelete(category.id, category.name)}><Trash2 className="h-4 w-4" /></Button>
                             </div>
                           </td>
                         </tr>
@@ -439,7 +439,7 @@ export default function AdminCategories() {
                 ) : (
                   <tr>
                     <td colSpan={5} className="px-6 py-8 text-center">
-                      <p className="text-gray-400">No categories found. Click &quot;Seed default categories&quot; to add the main categories.</p>
+                      <p className="text-stone-600">No categories found. Click &quot;Seed default categories&quot; to add the main categories.</p>
                     </td>
                   </tr>
                 )}
@@ -450,25 +450,25 @@ export default function AdminCategories() {
 
         {!loading && filtered.length > PAGE_SIZE && (
           <div className="flex items-center justify-between gap-4">
-            <p className="text-xs text-gray-500">
-              Showing <span className="text-gray-300 font-medium">{start + 1}</span>–
-              <span className="text-gray-300 font-medium">{Math.min(start + PAGE_SIZE, filtered.length)}</span> of{' '}
-              <span className="text-gray-300 font-medium">{filtered.length}</span>
+            <p className="text-xs text-stone-500">
+              Showing <span className="text-stone-700 font-medium">{start + 1}</span>–
+              <span className="text-stone-700 font-medium">{Math.min(start + PAGE_SIZE, filtered.length)}</span> of{' '}
+              <span className="text-stone-700 font-medium">{filtered.length}</span>
             </p>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage(1)} disabled={safePage === 1}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage(1)} disabled={safePage === 1}>
                 First
               </Button>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}>
                 Prev
               </Button>
-              <span className="text-xs text-gray-400 px-2">
-                Page <span className="text-gray-200 font-medium">{safePage}</span> / <span className="text-gray-200 font-medium">{totalPages}</span>
+              <span className="text-xs text-stone-600 px-2">
+                Page <span className="text-stone-900 font-medium">{safePage}</span> / <span className="text-stone-900 font-medium">{totalPages}</span>
               </span>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
                 Next
               </Button>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage(totalPages)} disabled={safePage === totalPages}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage(totalPages)} disabled={safePage === totalPages}>
                 Last
               </Button>
             </div>

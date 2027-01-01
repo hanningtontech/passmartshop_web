@@ -1,34 +1,25 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
-import type { PaymentMethod } from "@/types/order";
+import type { OrderPaymentMethod as PaymentMethod } from "@/types/order";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  TAX_RATE,
-  FREE_SHIPPING_AREAS,
-  SHIPPING_COST_OUTSIDE_KSH,
-} from "@/config/checkout";
+import { TAX_RATE } from "@/config/checkout";
+import AdSlot from "@/components/store/Ads";
+import WhatsAppIcon from "@/components/store/WhatsAppIcon";
+import { useStore } from "@/contexts/SettingsContext";
+import { whatsappLink } from "@/lib/storeSettings";
 import { db } from "@/lib/firebase";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/imageUtils";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { STORE_PHONE } from "@/config/site";
 
-const MPESA_SEND_MONEY_NUMBER = STORE_PHONE;
-const MPESA_ACCOUNT_NAME = "Passmartshop";
 const POLICY_VERSION = 1;
 const GUEST_POLICY_KEY = `passmartshop-policy-acceptance-v${POLICY_VERSION}`;
-
-function getShippingCostKsh(deliveryArea: string): number {
-  if (FREE_SHIPPING_AREAS.some((a) => a.toLowerCase() === deliveryArea.trim().toLowerCase()))
-    return 0;
-  return SHIPPING_COST_OUTSIDE_KSH;
-}
 
 /** Kenyan mobile: 07xx / 01xx or +254… */
 function isValidKenyaPhone(raw: string): boolean {
@@ -41,6 +32,16 @@ function isValidKenyaPhone(raw: string): boolean {
 export default function Checkout() {
   const [, setLocation] = useLocation();
   const { items, totalPrice, clearCart } = useCart();
+  const { settings } = useStore();
+  const { freeAreas, outsideFee } = settings.delivery;
+  const getShippingCostKsh = (area: string) =>
+    !area || freeAreas.some((a) => a.toLowerCase() === area.trim().toLowerCase()) ? 0 : outsideFee;
+  const [failed, setFailed] = useState(false);
+
+  // Wakes the order server while the customer fills in the form.
+  useEffect(() => {
+    fetch(`${String(import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "")}/health/db`, { mode: "no-cors" }).catch(() => {});
+  }, []);
   usePageMeta({
     title: "Checkout",
     description: "Complete your Passmartshop order.",
@@ -153,8 +154,9 @@ export default function Checkout() {
         console.warn("[Checkout] Failed to write order to Firestore (admin may not show it):", err);
       }
     },
-    onError: (error) => {
-      toast.error("Failed to place order. Please try again.");
+    onError: () => {
+      toast.error("The order was not sent. Please try again, or send it on WhatsApp.");
+      setFailed(true);
       setIsProcessing(false);
     },
   });
@@ -162,6 +164,7 @@ export default function Checkout() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsProcessing(true);
+    setFailed(false);
 
     const formData = new FormData(e.currentTarget);
     const city =
@@ -291,7 +294,7 @@ export default function Checkout() {
             </p>
             <Button
               onClick={() => setLocation("/shop")}
-              className="bg-orange-500 hover:bg-orange-600 text-white"
+              className="bg-orange-600 hover:bg-orange-700 text-white"
             >
               Continue Shopping
             </Button>
@@ -314,7 +317,7 @@ export default function Checkout() {
             Download / Print
           </Button>
           <Link href="/">
-            <Button className="bg-orange-500 hover:bg-orange-600 text-white shrink-0">
+            <Button className="bg-orange-600 hover:bg-orange-700 text-white shrink-0">
               Back to Home
             </Button>
           </Link>
@@ -344,7 +347,7 @@ export default function Checkout() {
           <p className="text-gray-700 mb-6">
             {isMpesa
               ? "Thank you for shopping with us. We'll process your order once the M-Pesa payment is verified."
-              : "Thank you for shopping with us. We'll send a confirmation when your order ships. Payment will be collected on delivery."}
+              : "Thank you for shopping with us. We will call or WhatsApp you about the delivery. You pay when your order arrives."}
           </p>
 
           {/* Order number + Manage Order */}
@@ -354,7 +357,7 @@ export default function Checkout() {
               <span className="text-orange-600 font-mono font-semibold">{displayOrderNumber}</span>
             </p>
             <Link href="/track-order" className="print:hidden">
-              <Button size="sm" className="bg-orange-500 hover:bg-orange-600 text-white">
+              <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white">
                 Manage Order
               </Button>
             </Link>
@@ -400,10 +403,11 @@ export default function Checkout() {
           </div>
 
           <p className="text-sm text-gray-500 mt-6">
-            A confirmation email has been sent to your email address.
+            Please keep the order number. We will call or WhatsApp you about the delivery.
           </p>
         </div>
 
+        <AdSlot spot="thanks" className="container mt-6 print:hidden" />
         <div className="container mx-auto px-4 py-6 flex gap-4 justify-center print:hidden">
           <Button
             variant="outline"
@@ -418,16 +422,16 @@ export default function Checkout() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-12">
-        <h1 className="text-2xl md:text-3xl font-bold mb-6 md:mb-8">Checkout</h1>
+      <div className="container py-5 md:py-10">
+        <h1 className="text-2xl sm:text-2xl md:text-4xl tracking-tight font-bold mb-6 md:mb-8">Checkout</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Checkout Form */}
           <div className="lg:col-span-2">
             <form onSubmit={handleSubmit} className="space-y-8">
               {/* Your details */}
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h2 className="text-xl font-bold mb-6">Your details</h2>
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 md:p-6">
+                <h2 className="text-xl sm:text-xl md:text-2xl font-bold mb-5">Your details</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -437,7 +441,7 @@ export default function Checkout() {
                       name="name"
                       required
                       autoComplete="name"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                   <div>
@@ -449,7 +453,7 @@ export default function Checkout() {
                       inputMode="tel"
                       autoComplete="tel"
                       placeholder="07xx xxx xxx"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                     <p className="text-xs text-gray-500 mt-1">We&apos;ll call or WhatsApp you about delivery.</p>
                   </div>
@@ -460,15 +464,15 @@ export default function Checkout() {
                       name="email"
                       autoComplete="email"
                       placeholder="For order receipt if you use email"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Delivery */}
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h2 className="text-xl font-bold mb-6">Delivery</h2>
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 md:p-6">
+                <h2 className="text-xl sm:text-xl md:text-2xl font-bold mb-5">Delivery</h2>
 
                 <div className="space-y-4">
                   <div>
@@ -479,15 +483,14 @@ export default function Checkout() {
                       value={deliveryArea}
                       onChange={(e) => setDeliveryArea(e.target.value)}
                       required
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
                       <option value="">Select area</option>
-                      <option value="Nairobi">Nairobi (Free delivery)</option>
-                      <option value="Thika">Thika (Free delivery)</option>
-                      <option value="Other">Other – Outside Nairobi &amp; Thika (KSh 200+)</option>
+                      {freeAreas.map((a) => <option key={a} value={a}>{a} (free delivery)</option>)}
+                      <option value="Other">Another place in Kenya (from KSh {formatCurrency(outsideFee)})</option>
                     </select>
                     <p className="text-sm text-gray-500 mt-1">
-                      Countrywide deliveries. Additional courier charges may apply outside Nairobi and Thika.
+                      {settings.delivery.outsideText}. We confirm the exact courier cost with you.
                     </p>
                   </div>
 
@@ -500,7 +503,7 @@ export default function Checkout() {
                       name="city"
                       required={deliveryArea === "Other"}
                       placeholder={deliveryArea === "Other" ? "e.g. Mombasa, Kisumu" : "e.g. Nairobi CBD"}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
@@ -511,7 +514,7 @@ export default function Checkout() {
                       name="estate"
                       required
                       placeholder="e.g. Pipeline, Stage 2, House 12"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
@@ -521,15 +524,15 @@ export default function Checkout() {
                       type="text"
                       name="landmark"
                       placeholder="e.g. Near Total petrol station, blue gate"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Payment Method */}
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h2 className="text-2xl font-bold mb-6">Payment Method</h2>
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 md:p-6">
+                <h2 className="text-xl sm:text-xl md:text-2xl font-bold mb-5">Payment Method</h2>
                 <div className="space-y-3">
                   <label
                     className={`flex items-center p-4 border rounded-lg cursor-pointer transition ${
@@ -576,9 +579,9 @@ export default function Checkout() {
                     <p className="text-sm text-gray-700 mb-2">
                       On your phone open M-Pesa → <span className="font-semibold">Send Money</span> (not Paybill or Till) to:
                     </p>
-                    <p className="text-xl font-bold text-orange-600 mb-1">{MPESA_SEND_MONEY_NUMBER}</p>
+                    <p className="text-xl font-bold text-orange-600 mb-1">{settings.delivery.mpesaNumber}</p>
                     <p className="text-sm text-gray-700 mb-2">
-                      Name: <span className="font-semibold">{MPESA_ACCOUNT_NAME}</span>
+                      Name: <span className="font-semibold">{settings.delivery.mpesaName}</span>
                     </p>
                     <p className="text-sm text-gray-700 mb-4">
                       Amount to pay: <span className="font-semibold">KSh {formatCurrency(orderTotal)}</span>
@@ -592,7 +595,7 @@ export default function Checkout() {
                       onChange={(e) => setMpesaTransactionCode(e.target.value)}
                       placeholder="Enter the code from your M-Pesa confirmation SMS"
                       required={paymentMethod === "M-Pesa"}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full h-12 px-4 border border-stone-300 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 )}
@@ -608,7 +611,7 @@ export default function Checkout() {
 
               {/* Single policy consent */}
               {mustAcceptPolicies && (
-                <div className="bg-white rounded-lg shadow-sm p-6 border border-orange-100">
+                <div className="bg-white rounded-3xl border border-stone-200 p-5 md:p-6 border border-orange-100">
                   <label className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
                     <Checkbox
                       checked={acceptPolicies}
@@ -616,21 +619,13 @@ export default function Checkout() {
                     />
                     <span>
                       By placing this order you agree to our{" "}
-                      <Link href="/terms">
-                        <a className="text-orange-600 hover:underline">Terms</a>
-                      </Link>
+                      <Link href="/terms" className="text-orange-600 hover:underline">Terms</Link>
                       ,{" "}
-                      <Link href="/privacy-policy">
-                        <a className="text-orange-600 hover:underline">Privacy</a>
-                      </Link>
+                      <Link href="/privacy-policy" className="text-orange-600 hover:underline">Privacy</Link>
                       ,{" "}
-                      <Link href="/refund-policy">
-                        <a className="text-orange-600 hover:underline">Refund</a>
-                      </Link>
+                      <Link href="/refund-policy" className="text-orange-600 hover:underline">Refund</Link>
                       {" "}and{" "}
-                      <Link href="/shipping-policy">
-                        <a className="text-orange-600 hover:underline">Shipping</a>
-                      </Link>{" "}
+                      <Link href="/shipping-policy" className="text-orange-600 hover:underline">Shipping</Link>{" "}
                       policies.
                     </span>
                   </label>
@@ -643,24 +638,34 @@ export default function Checkout() {
                   isProcessing ||
                   (paymentMethod === "M-Pesa" && !mpesaTransactionCode.trim())
                 }
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 text-lg disabled:opacity-60"
+                className="w-full h-13 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-base font-semibold disabled:opacity-60"
               >
-                {isProcessing ? "Processing..." : "Place Order"}
+                {isProcessing ? "Sending your order. This can take a minute" : "Place order"}
               </Button>
+              {failed && (
+                <a
+                  href={whatsappLink(settings.shop, `Hello ${settings.shop.name}, I would like to order:\n${items.map((i) => `${i.quantity} x ${i.name}${i.variantName ? ` (${i.variantName})` : ""}`).join("\n")}\nTotal: KSh ${formatCurrency(orderTotal)}`)}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-green-700 font-semibold text-white hover:bg-green-800"
+                >
+                  <WhatsAppIcon />Send this order on WhatsApp
+                </a>
+              )}
             </form>
           </div>
 
           {/* Order Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-20">
-              <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
+            <div className="bg-white rounded-3xl border border-stone-200 p-5 md:p-6 lg:sticky lg:top-36">
+              <h2 className="text-xl sm:text-xl md:text-2xl font-bold mb-5">Order Summary</h2>
 
               {/* Items */}
               <div className="space-y-3 mb-6 pb-6 border-b max-h-64 overflow-y-auto">
                 {items.map((item) => (
-                  <div key={item.id} className="flex justify-between text-sm">
+                  <div key={`${item.id}_${item.variantId ?? ""}`} className="flex justify-between gap-4 text-sm">
                     <span>
-                      {item.name} x {item.quantity}
+                      {item.name}{item.variantName ? ` (${item.variantName})` : ""} × {item.quantity}
                     </span>
                     <span className="font-semibold">
                       KSh {formatCurrency(parseFloat(item.basePrice) * item.quantity)}
@@ -678,11 +683,7 @@ export default function Checkout() {
                 <div className="flex justify-between">
                   <span className="text-gray-600">Shipping</span>
                   <span className="font-semibold">
-                    {deliveryArea && (deliveryArea === "Nairobi" || deliveryArea === "Thika")
-                      ? "Free"
-                      : deliveryArea === "Other"
-                        ? `KSh ${SHIPPING_COST_OUTSIDE_KSH}+`
-                        : "Select area"}
+                    {!deliveryArea ? "Choose an area" : shippingCost === 0 ? "Free" : `From KSh ${formatCurrency(shippingCost)}`}
                   </span>
                 </div>
                 {TAX_RATE > 0 && (

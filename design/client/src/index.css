@@ -211,3 +211,20 @@
     animation: flame-flicker 1.4s ease-in-out infinite;
   }
 }
+/* Form fields on the older admin pages */
+@layer components {
+  .admin-input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d6d3d1;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #1c1917;
+  }
+  .admin-input:focus {
+    outline: 2px solid #ea580c;
+    outline-offset: 1px;
+  }
+}

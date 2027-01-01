@@ -20,7 +20,8 @@ import {
   where,
   orderBy,
 } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { connectFirestoreEmulator } from "firebase/firestore";
+import { connectAuthEmulator } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -35,7 +36,12 @@ const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
+
+// Private test copy (see scripts/localTest.md): only in `vite` development with VITE_LOCAL_TEST=1.
+if (import.meta.env.DEV && import.meta.env.VITE_LOCAL_TEST === "1") {
+  connectFirestoreEmulator(db, "127.0.0.1", 8085);
+  connectAuthEmulator(auth, "http://127.0.0.1:9095", { disableWarnings: true });
+}
 export const now = serverTimestamp;
 
 export const isFirebaseConfigured = Boolean(

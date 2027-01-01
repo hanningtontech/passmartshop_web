@@ -116,6 +116,7 @@ export interface FirestoreOrder {
   customerEmail?: string
   customerName?: string
   shippingAddress?: string
+  shippingCity?: string
   createdAt?: { toMillis: () => number } | unknown
   updatedAt?: { toMillis: () => number } | unknown
   [key: string]: unknown

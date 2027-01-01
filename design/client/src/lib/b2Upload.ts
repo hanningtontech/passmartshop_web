@@ -1,37 +1,59 @@
 /**
- * Upload a file to Backblaze B2 via our server (proxy upload – avoids B2 CORS).
- * Set VITE_B2_UPLOAD_API (e.g. http://localhost:3001) to enable B2 uploads.
+ * Picture uploads from the admin. The upload service (media-worker/) checks the admin login
+ * and stores the picture plus two small WebP versions for fast pages.
  */
+import { auth } from "@/lib/firebase";
 
-const B2_API = import.meta.env.VITE_B2_UPLOAD_API as string | undefined
+const API = (import.meta.env.VITE_MEDIA_API as string | undefined)?.replace(/\/$/, "");
 
-export const isB2Configured = Boolean(B2_API?.trim())
+export const isB2Configured = Boolean(API);
+export type MediaFolder = "products" | "ads" | "categories";
 
-/**
- * Upload a file to B2; returns the public URL on success.
- * Uses server proxy so the browser never talks to B2 (no CORS needed on bucket).
- */
-export async function uploadFileToB2(file: File): Promise<string> {
-  if (!isB2Configured) throw new Error('B2 upload API not configured (VITE_B2_UPLOAD_API)')
-  const base = B2_API!.replace(/\/$/, '')
-  let res: Response
+async function send(path: string, body: Blob): Promise<{ key: string; publicUrl: string }> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Please sign in to the admin again.");
+  const post = async (fresh: boolean) =>
+    fetch(`${API}/upload?${path}`, { method: "POST", headers: { Authorization: `Bearer ${await user.getIdToken(fresh)}`, "Content-Type": body.type }, body });
+  let res: Response;
   try {
-    res = await fetch(`${base}/api/b2-upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': file.type || 'image/jpeg',
-        'X-File-Name': encodeURIComponent(file.name),
-      },
-      body: file,
-    })
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Network error'
-    throw new Error(`Cannot reach B2 upload server at ${base}. Is it running? ${msg}`)
+    res = await post(false);
+    if (res.status === 401) res = await post(true);
+  } catch {
+    throw new Error("The picture could not be sent. Check your internet and try again.");
   }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error(err.message || err.error || `Upload failed: ${res.status}`)
-  }
-  const data = await res.json()
-  return data.publicUrl
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "The picture could not be stored.");
+  return data;
 }
+
+async function shrink(source: ImageBitmap, side: number, type: string, quality: number): Promise<Blob | null> {
+  const scale = Math.min(1, side / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  canvas.getContext("2d")!.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, quality));
+  return blob && blob.type === type ? blob : null;
+}
+
+export async function uploadPicture(file: Blob, name: string, folder: MediaFolder = "products"): Promise<string> {
+  if (!isB2Configured) throw new Error("Picture uploads are not set up (VITE_MEDIA_API).");
+  if (!file.type.startsWith("image/")) throw new Error("Please choose a picture.");
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error("This picture cannot be read. Use JPG, PNG or WebP.");
+  // Very large photos straight from a phone are brought down to 2000 px first.
+  const big = Math.max(bitmap.width, bitmap.height) > 2000 || file.size > 3_000_000;
+  const main = (big && (await shrink(bitmap, 2000, "image/webp", 0.88))) || file;
+  const label = main === file ? name : name.replace(/\.[^.]+$/, "") + ".webp";
+  const stored = await send(`folder=${folder}&name=${encodeURIComponent(label || "picture")}`, main);
+  await Promise.all(
+    ([1000, 480] as const).map(async (side) => {
+      const small = await shrink(bitmap, side, "image/webp", 0.8);
+      // Without the small version the page simply shows the full picture.
+      if (small) await send(`thumb=${side}&for=${encodeURIComponent(stored.key)}`, small).catch(() => null);
+    })
+  );
+  return stored.publicUrl;
+}
+
+export const uploadFileToB2 = (file: File) => uploadPicture(file, file.name, "products");

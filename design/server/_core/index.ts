@@ -49,7 +49,7 @@ async function startServer() {
   const envCorsOrigins = process.env.CORS_ORIGIN
     ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
     : [];
-  const corsOrigins = [...new Set([...defaultCorsOrigins, ...envCorsOrigins])];
+  const corsOrigins = Array.from(new Set([...defaultCorsOrigins, ...envCorsOrigins]));
   app.use(
     cors({
       origin: corsOrigins,

@@ -116,26 +116,26 @@ export default function AdminProductTypeFields() {
             variant="ghost"
             size="default"
             onClick={() => setLocation("/admin/product-types")}
-            className="text-slate-400 hover:text-white min-h-11 shrink-0"
+            className="text-stone-600 hover:text-stone-900 min-h-11 shrink-0"
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
           <div className="min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold text-white">Product Type Fields</h1>
-            <p className="text-sm md:text-base text-slate-400">Manage custom fields for this product type</p>
+            <h1 className="text-2xl md:text-3xl font-bold text-stone-900">Product Type Fields</h1>
+            <p className="text-sm md:text-base text-stone-600">Manage custom fields for this product type</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className="lg:col-span-1">
-            <div className="bg-slate-800/80 rounded-lg p-4 md:p-6 border border-slate-700 space-y-4">
-              <h2 className="text-lg font-bold text-white">
+            <div className="bg-white rounded-lg p-4 md:p-6 border border-stone-200 space-y-4">
+              <h2 className="text-lg font-bold text-stone-900">
                 {editingId ? "Edit Field" : "Add New Field"}
               </h2>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">
+                <label className="block text-sm font-semibold text-stone-700 mb-2">
                   Field Name *
                 </label>
                 <input
@@ -144,16 +144,16 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldName: e.target.value })
                   }
-                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
+                  className="w-full min-h-11 bg-stone-100 text-stone-900 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-stone-300"
                   placeholder="e.g., brand, warranty"
                 />
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-stone-500 mt-1">
                   Used in database (no spaces)
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">
+                <label className="block text-sm font-semibold text-stone-700 mb-2">
                   Display Label *
                 </label>
                 <input
@@ -162,13 +162,13 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldLabel: e.target.value })
                   }
-                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
+                  className="w-full min-h-11 bg-stone-100 text-stone-900 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-stone-300"
                   placeholder="e.g., Brand Name"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">
+                <label className="block text-sm font-semibold text-stone-700 mb-2">
                   Field Type
                 </label>
                 <select
@@ -176,7 +176,7 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, fieldType: e.target.value })
                   }
-                  className="w-full min-h-11 bg-slate-700 text-white rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-slate-600"
+                  className="w-full min-h-11 bg-stone-100 text-stone-900 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-500 border border-stone-300"
                 >
                   {fieldTypes.map((type) => (
                     <option key={type.value} value={type.value}>
@@ -194,9 +194,9 @@ export default function AdminProductTypeFields() {
                   onChange={(e) =>
                     setFormData({ ...formData, required: e.target.checked })
                   }
-                  className="w-5 h-5 rounded bg-slate-700 border border-slate-600 cursor-pointer"
+                  className="w-5 h-5 rounded bg-stone-100 border border-stone-300 cursor-pointer"
                 />
-                <label htmlFor="required" className="text-sm font-medium text-slate-300 cursor-pointer">
+                <label htmlFor="required" className="text-sm font-medium text-stone-700 cursor-pointer">
                   Required Field
                 </label>
               </div>
@@ -220,7 +220,7 @@ export default function AdminProductTypeFields() {
                       });
                     }}
                     variant="outline"
-                    className="flex-1 min-h-11 bg-slate-700 hover:bg-slate-600 border-slate-600 text-white"
+                    className="flex-1 min-h-11 bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-900"
                   >
                     Cancel
                   </Button>
@@ -234,26 +234,26 @@ export default function AdminProductTypeFields() {
               {fields.map((field) => (
                 <article
                   key={field.id}
-                  className="rounded-xl border border-slate-700 bg-slate-800/80 p-4 space-y-3"
+                  className="rounded-xl border border-stone-200 bg-white p-4 space-y-3"
                 >
                   <div>
-                    <p className="text-white font-semibold">{field.fieldLabel}</p>
-                    <p className="text-slate-400 font-mono text-xs mt-0.5">
+                    <p className="text-stone-900 font-semibold">{field.fieldLabel}</p>
+                    <p className="text-stone-600 font-mono text-xs mt-0.5">
                       {field.fieldName}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full">
+                    <span className="bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full">
                       {fieldTypes.find((t) => t.value === field.fieldType)?.label}
                     </span>
-                    <span className={field.required ? "text-orange-400" : "text-slate-500"}>
+                    <span className={field.required ? "text-orange-700" : "text-stone-500"}>
                       {field.required ? "Required" : "Optional"}
                     </span>
                   </div>
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="min-h-11 min-w-11 p-0 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
+                      className="min-h-11 min-w-11 p-0 bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700"
                       aria-label={`Edit ${field.fieldLabel}`}
                       onClick={() => handleEdit(field)}
                     >
@@ -261,7 +261,7 @@ export default function AdminProductTypeFields() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-11 min-w-11 p-0 bg-red-900 hover:bg-red-800 border-red-700 text-red-300"
+                      className="min-h-11 min-w-11 p-0 bg-red-600 hover:bg-red-700 border-red-700 text-white"
                       aria-label={`Delete ${field.fieldLabel}`}
                       onClick={() => handleDelete(field.id)}
                     >
@@ -272,55 +272,55 @@ export default function AdminProductTypeFields() {
               ))}
             </div>
 
-            <div className="hidden md:block bg-slate-800/80 rounded-lg border border-slate-700 overflow-hidden">
+            <div className="hidden md:block bg-white rounded-lg border border-stone-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-slate-700/80 border-b border-slate-600">
+                  <thead className="bg-stone-100 border-b border-stone-300">
                     <tr>
-                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-stone-700">
                         Field Name
                       </th>
-                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-stone-700">
                         Label
                       </th>
-                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-stone-700">
                         Type
                       </th>
-                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-slate-300">
+                      <th className="px-4 lg:px-6 py-3 text-left text-sm font-semibold text-stone-700">
                         Required
                       </th>
-                      <th className="px-4 lg:px-6 py-3 text-right text-sm font-semibold text-slate-300">
+                      <th className="px-4 lg:px-6 py-3 text-right text-sm font-semibold text-stone-700">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-700">
+                  <tbody className="divide-y divide-stone-200">
                     {fields.map((field) => (
-                      <tr key={field.id} className="hover:bg-slate-750/50">
-                        <td className="px-4 lg:px-6 py-4 text-white font-mono text-sm">
+                      <tr key={field.id} className="hover:bg-stone-50">
+                        <td className="px-4 lg:px-6 py-4 text-stone-900 font-mono text-sm">
                           {field.fieldName}
                         </td>
-                        <td className="px-4 lg:px-6 py-4 text-slate-300">
+                        <td className="px-4 lg:px-6 py-4 text-stone-700">
                           {field.fieldLabel}
                         </td>
                         <td className="px-4 lg:px-6 py-4">
-                          <span className="bg-slate-700 text-slate-300 px-3 py-1 rounded-full text-sm">
+                          <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-sm">
                             {fieldTypes.find((t) => t.value === field.fieldType)
                               ?.label}
                           </span>
                         </td>
                         <td className="px-4 lg:px-6 py-4">
                           {field.required ? (
-                            <span className="text-orange-400 text-sm">Yes</span>
+                            <span className="text-orange-700 text-sm">Yes</span>
                           ) : (
-                            <span className="text-slate-500 text-sm">No</span>
+                            <span className="text-stone-500 text-sm">No</span>
                           )}
                         </td>
                         <td className="px-4 lg:px-6 py-4 text-right">
                           <div className="flex justify-end gap-2">
                             <Button
                               variant="outline"
-                              className="min-h-11 min-w-11 p-0 bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-300"
+                              className="min-h-11 min-w-11 p-0 bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700"
                               aria-label={`Edit ${field.fieldLabel}`}
                               onClick={() => handleEdit(field)}
                             >
@@ -328,7 +328,7 @@ export default function AdminProductTypeFields() {
                             </Button>
                             <Button
                               variant="outline"
-                              className="min-h-11 min-w-11 p-0 bg-red-900 hover:bg-red-800 border-red-700 text-red-300"
+                              className="min-h-11 min-w-11 p-0 bg-red-600 hover:bg-red-700 border-red-700 text-white"
                               aria-label={`Delete ${field.fieldLabel}`}
                               onClick={() => handleDelete(field.id)}
                             >

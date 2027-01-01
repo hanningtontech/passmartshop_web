@@ -196,10 +196,13 @@ export const appRouter = router({
         };
       }),
 
-    getById: publicProcedure
+    /** Orders hold names, phones and addresses: only the owner of the order or an admin may read one. */
+    getById: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        return getOrderById(input.id);
+      .query(async ({ input, ctx }) => {
+        const order = await getOrderById(input.id);
+        if (!order || (ctx.user.role !== "admin" && order.userId !== ctx.user.id)) return null;
+        return order;
       }),
 
     track: publicProcedure

@@ -70,8 +70,8 @@ export default function AdminProductTypes() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">Product Types</h1>
-            <p className="mt-1 text-gray-400">Define product categories with custom fields</p>
+            <h1 className="text-3xl font-bold text-stone-900 tracking-tight">Product Types</h1>
+            <p className="mt-1 text-stone-600">Define product categories with custom fields</p>
           </div>
           <Link href="/admin/product-types/add">
             <Button className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white">
@@ -81,53 +81,53 @@ export default function AdminProductTypes() {
           </Link>
         </div>
 
-        <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-700 border-b border-gray-600">
+              <thead className="bg-stone-100 border-b border-stone-300">
                 <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Description</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Fields</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Status</th>
-                  <th className="px-6 py-4 text-right text-sm font-semibold text-gray-300">Actions</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Description</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Fields</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-stone-700">Status</th>
+                  <th className="px-6 py-4 text-right text-sm font-semibold text-stone-700">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-700">
+              <tbody className="divide-y divide-stone-200">
                 {pagedTypes.map((type) => (
-                  <tr key={type.id} className="hover:bg-gray-700/80 transition-colors">
+                  <tr key={type.id} className="hover:bg-stone-100 transition-colors">
                     <td className="px-6 py-4">
-                      <span className="font-medium text-white">{type.name}</span>
+                      <span className="font-medium text-stone-900">{type.name}</span>
                     </td>
-                    <td className="px-6 py-4 text-gray-400 text-sm">{type.description}</td>
+                    <td className="px-6 py-4 text-stone-600 text-sm">{type.description}</td>
                     <td className="px-6 py-4">
-                      <span className="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-gray-700 text-gray-300">
+                      <span className="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700">
                         {type.fieldCount} fields
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       {type.active ? (
-                        <span className="text-green-400 text-sm font-medium">Active</span>
+                        <span className="text-green-800 text-sm font-medium">Active</span>
                       ) : (
-                        <span className="text-gray-500 text-sm">Inactive</span>
+                        <span className="text-stone-500 text-sm">Inactive</span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
                         <Link href={`/admin/product-types/${type.id}/fields`}>
-                          <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-slate-600 border-slate-600 text-gray-300">
+                          <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700">
                             <Settings className="h-4 w-4" />
                           </Button>
                         </Link>
                         <Link href={`/admin/product-types/${type.id}/edit`}>
-                          <Button size="sm" variant="outline" className="bg-gray-700 hover:bg-slate-600 border-slate-600 text-gray-300">
+                          <Button size="sm" variant="outline" className="bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700">
                             <Edit className="h-4 w-4" />
                           </Button>
                         </Link>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="bg-red-900/30 hover:bg-red-800/40 border-red-600 text-red-400"
+                          className="bg-white hover:bg-red-50 border-red-300 text-red-700"
                           onClick={() => handleDelete(type.id, type.name)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -142,14 +142,14 @@ export default function AdminProductTypes() {
         </div>
 
         {productTypes.length === 0 && (
-          <div className="bg-gray-800 rounded-lg p-16 border border-gray-700 text-center">
+          <div className="bg-white rounded-lg p-16 border border-stone-200 text-center">
             <div className="flex flex-col items-center gap-4">
-              <div className="rounded-full bg-gray-700 p-4">
-                <Tags className="h-10 w-10 text-gray-500" />
+              <div className="rounded-full bg-stone-100 p-4">
+                <Tags className="h-10 w-10 text-stone-500" />
               </div>
               <div>
-                <p className="font-medium text-gray-300">No product types yet</p>
-                <p className="text-sm text-gray-500 mt-1">Create a product type to define custom fields</p>
+                <p className="font-medium text-stone-700">No product types yet</p>
+                <p className="text-sm text-stone-500 mt-1">Create a product type to define custom fields</p>
               </div>
               <Link href="/admin/product-types/add">
                 <Button className="bg-orange-600 hover:bg-orange-700 text-white">
@@ -163,25 +163,25 @@ export default function AdminProductTypes() {
 
         {!loading && productTypes.length > PAGE_SIZE && (
           <div className="flex items-center justify-between gap-4">
-            <p className="text-xs text-gray-500">
-              Showing <span className="text-gray-300 font-medium">{start + 1}</span>–
-              <span className="text-gray-300 font-medium">{Math.min(start + PAGE_SIZE, productTypes.length)}</span> of{' '}
-              <span className="text-gray-300 font-medium">{productTypes.length}</span>
+            <p className="text-xs text-stone-500">
+              Showing <span className="text-stone-700 font-medium">{start + 1}</span>–
+              <span className="text-stone-700 font-medium">{Math.min(start + PAGE_SIZE, productTypes.length)}</span> of{' '}
+              <span className="text-stone-700 font-medium">{productTypes.length}</span>
             </p>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage(1)} disabled={safePage === 1}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage(1)} disabled={safePage === 1}>
                 First
               </Button>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}>
                 Prev
               </Button>
-              <span className="text-xs text-gray-400 px-2">
-                Page <span className="text-gray-200 font-medium">{safePage}</span> / <span className="text-gray-200 font-medium">{totalPages}</span>
+              <span className="text-xs text-stone-600 px-2">
+                Page <span className="text-stone-900 font-medium">{safePage}</span> / <span className="text-stone-900 font-medium">{totalPages}</span>
               </span>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
                 Next
               </Button>
-              <Button type="button" variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setPage(totalPages)} disabled={safePage === totalPages}>
+              <Button type="button" variant="outline" size="sm" className="border-stone-200 text-stone-700 hover:bg-white" onClick={() => setPage(totalPages)} disabled={safePage === totalPages}>
                 Last
               </Button>
             </div>

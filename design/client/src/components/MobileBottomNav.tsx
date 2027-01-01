@@ -1,55 +1,27 @@
 import { Link, useLocation } from "wouter";
-import { Home, LayoutGrid, Search, ShoppingCart, User } from "lucide-react";
+import { Home, LayoutGrid, ShoppingCart, User, Zap } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
+import { useStore } from "@/contexts/SettingsContext";
 
-const items = [
-  { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" || p === "/home" },
-  { href: "/shop", label: "Categories", icon: LayoutGrid, match: (p: string) => p.startsWith("/shop") },
-  { href: "/shop?focus=search", label: "Search", icon: Search, match: () => false },
-  { href: "/cart", label: "Cart", icon: ShoppingCart, match: (p: string) => p.startsWith("/cart") || p.startsWith("/checkout") },
-  { href: "/account", label: "Account", icon: User, match: (p: string) => p.startsWith("/account") },
-] as const;
-
-export default function MobileBottomNav() {
-  const [location] = useLocation();
-  const path = location.split("?")[0] || "/";
+/** Phone navigation. Hidden where a page has its own button at the bottom. */
+export default function MobileBottomNav({ onCategories }: { onCategories: () => void }) {
+  const [path] = useLocation();
   const { totalItems } = useCart();
-
-  // Hide on admin routes
-  if (path.startsWith("/admin")) return null;
-
+  const { flashOn } = useStore();
+  const item = (active: boolean) => `relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active ? "text-orange-700" : "text-stone-600"}`;
   return (
-    <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur print:hidden"
-      style={{ paddingBottom: "max(0.25rem, env(safe-area-inset-bottom))" }}
-      aria-label="Primary"
-    >
-      <ul className="grid grid-cols-5 h-14">
-        {items.map(({ href, label, icon: Icon, match }) => {
-          const active = match(path);
-          const isCart = href === "/cart";
-          return (
-            <li key={label} className="min-w-0">
-              <Link href={href}>
-                <a
-                  className={`relative flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-                    active ? "text-orange-600" : "text-gray-500"
-                  }`}
-                >
-                  <span className="relative">
-                    <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
-                    {isCart && totalItems > 0 && (
-                      <span className="absolute -top-1.5 -right-2 min-w-[1rem] h-4 px-0.5 rounded-full bg-orange-500 text-[9px] text-white flex items-center justify-center font-bold">
-                        {totalItems > 9 ? "9+" : totalItems}
-                      </span>
-                    )}
-                  </span>
-                  <span className="truncate max-w-full px-0.5">{label}</span>
-                </a>
-              </Link>
-            </li>
-          );
-        })}
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" aria-label="Main">
+      <ul className="grid h-15 grid-cols-5">
+        <li><Link href="/" className={item(path === "/" || path === "/home")}><Home className="h-5 w-5" />Home</Link></li>
+        <li><button type="button" onClick={onCategories} className={item(false)}><LayoutGrid className="h-5 w-5" />Categories</button></li>
+        <li>{flashOn
+          ? <Link href="/flash-sale" className={item(path === "/flash-sale")}><Zap className="h-5 w-5" />Flash sale</Link>
+          : <Link href="/shop" className={item(path === "/shop")}><Zap className="h-5 w-5" />Shop</Link>}</li>
+        <li><Link href="/cart" className={item(path === "/cart")}>
+          <ShoppingCart className="h-5 w-5" />Cart
+          {totalItems > 0 && <span className="absolute left-1/2 top-1.5 ml-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-bold text-white">{totalItems > 99 ? "99+" : totalItems}</span>}
+        </Link></li>
+        <li><Link href="/account" className={item(path.startsWith("/account"))}><User className="h-5 w-5" />Account</Link></li>
       </ul>
     </nav>
   );

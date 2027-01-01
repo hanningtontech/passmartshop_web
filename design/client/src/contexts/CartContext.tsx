@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from "react";
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
 
 export interface CartItem {
   id: string | number;
@@ -24,6 +24,7 @@ interface CartContextType {
   removeFromCart: (productId: string | number, variantId?: string) => void;
   updateQuantity: (productId: string | number, quantity: number, variantId?: string) => void;
   clearCart: () => void;
+  setPrice: (productId: string | number, basePrice: string, variantId?: string) => void;
   totalItems: number;
   totalPrice: number;
 }
@@ -31,23 +32,20 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [items, setItems] = useState<CartItem[]>([]);
-
-  // Load cart from localStorage on mount
-  useEffect(() => {
-    const savedCart = localStorage.getItem("cart");
-    if (savedCart) {
-      try {
-        setItems(JSON.parse(savedCart));
-      } catch (error) {
-        console.error("Failed to load cart from localStorage:", error);
-      }
+  const [items, setItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("cart") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
     }
-  }, []);
+  });
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(items));
+    try {
+      localStorage.setItem("cart", JSON.stringify(items));
+    } catch { /* private window */ }
   }, [items]);
 
   const addToCart = (product: any, quantity: number = 1) => {
@@ -102,6 +100,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const clearCart = () => setItems([]);
 
+  const setPrice = useCallback((productId: string | number, basePrice: string, variantId?: string) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        String(item.id) === String(productId) && (item.variantId || "") === (variantId || "") ? { ...item, basePrice } : item
+      )
+    );
+  }, []);
+
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => {
     const price = parseFloat(item.basePrice);
@@ -116,6 +122,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         removeFromCart,
         updateQuantity,
         clearCart,
+        setPrice,
         totalItems,
         totalPrice,
       }}

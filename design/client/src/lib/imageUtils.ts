@@ -85,3 +85,12 @@ export function buildSrcSet(fullUrl: string, widths: number[]): string | undefin
 
   return parts.join(", ");
 }
+
+const MEDIA = /^https:\/\/passmartshop-media\.s3\.[a-z0-9-]+\.backblazeb2\.com\/((?:products|ads|categories)\/[^?#]+)$/;
+
+/** Small WebP version of a shop picture (made on upload). Other addresses come back unchanged. */
+export function smallImage(url: string | null | undefined, width: 480 | 1000): string {
+  if (!url) return "";
+  const m = url.match(MEDIA);
+  return m ? `${url.slice(0, url.length - m[1].length)}thumbs/${width}/${m[1]}.webp` : url;
+}

@@ -128,12 +128,12 @@ export default function AdminCategoryForm() {
     }
   }
 
-  const labelClass = 'block text-sm font-semibold text-gray-300 mb-2'
+  const labelClass = 'block text-sm font-semibold text-stone-700 mb-2'
 
   if (loading) {
     return (
       <AdminLayout>
-        <div className="text-gray-400">Loading...</div>
+        <div className="text-stone-600">Loading...</div>
       </AdminLayout>
     )
   }
@@ -147,16 +147,16 @@ export default function AdminCategoryForm() {
             variant="ghost"
             size="sm"
             onClick={() => navigate('/admin/categories')}
-            className="text-gray-400 hover:text-white"
+            className="text-stone-600 hover:text-stone-900"
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-white">
+            <h1 className="text-3xl font-bold text-stone-900">
               {isEdit ? 'Edit Category' : parentIdFromQuery ? 'Add Subcategory' : 'Add Category'}
             </h1>
-            <p className="text-gray-400">
+            <p className="text-stone-600">
               {isEdit
                 ? 'Update category information'
                 : parentIdFromQuery
@@ -169,9 +169,9 @@ export default function AdminCategoryForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-6">
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-6">
             {parentIdFromQuery && (
-              <p className="text-sm text-orange-400 bg-orange-900/20 border border-orange-700 rounded-lg px-4 py-2">
+              <p className="text-sm text-orange-700 bg-orange-900/20 border border-orange-700 rounded-lg px-4 py-2">
                 This will be added as a subcategory. You can add further subcategories under it later from the category list.
               </p>
             )}
@@ -198,7 +198,7 @@ export default function AdminCategoryForm() {
                 className="admin-input"
                 placeholder="e.g., home-appliances"
               />
-              <p className="text-xs text-gray-500 mt-1">Auto-generated from name. Used in URLs.</p>
+              <p className="text-xs text-stone-500 mt-1">Auto-generated from name. Used in URLs.</p>
             </div>
             <div>
               <label className={labelClass}>Description</label>
@@ -220,7 +220,7 @@ export default function AdminCategoryForm() {
                 onChange={handleChange}
                 className="admin-input"
               />
-              <p className="text-xs text-gray-500 mt-1">Lower numbers appear first in navigation.</p>
+              <p className="text-xs text-stone-500 mt-1">Lower numbers appear first in navigation.</p>
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -229,12 +229,12 @@ export default function AdminCategoryForm() {
                 name="active"
                 checked={formData.active}
                 onChange={handleChange}
-                className="w-4 h-4 rounded border-gray-500 bg-slate-700 cursor-pointer accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
+                className="w-4 h-4 rounded border-gray-500 bg-stone-100 cursor-pointer accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
               />
-              <label htmlFor="active" className="text-sm font-medium text-gray-300 cursor-pointer">
+              <label htmlFor="active" className="text-sm font-medium text-stone-700 cursor-pointer">
                 Active
               </label>
-              <p className="text-xs text-gray-500">Inactive categories won't appear in the store</p>
+              <p className="text-xs text-stone-500">Inactive categories won't appear in the store</p>
             </div>
           </div>
 
@@ -243,7 +243,7 @@ export default function AdminCategoryForm() {
               type="button"
               variant="outline"
               onClick={() => navigate('/admin/categories')}
-              className="border-gray-600 text-gray-300 hover:bg-gray-800"
+              className="border-stone-300 text-stone-700 hover:bg-white"
             >
               Cancel
             </Button>

@@ -45,6 +45,30 @@ export function useCategoriesCatalog() {
   });
 }
 
+const NO_RATINGS = new Map<string, { average: number; count: number }>();
+
+/** Stars from the reviews customers really wrote. */
+export function useRatings() {
+  return (
+    useQuery({
+      queryKey: ["catalog", "ratings"],
+      queryFn: async () => {
+        const sums = new Map<string, { sum: number; count: number }>();
+        (await getDocs(collection(db, "reviews"))).forEach((d) => {
+          const { productId, rating } = d.data();
+          const n = Number(rating);
+          if (!productId || !(n > 0)) return;
+          const at = sums.get(productId) ?? { sum: 0, count: 0 };
+          sums.set(productId, { sum: at.sum + n, count: at.count + 1 });
+        });
+        return new Map(Array.from(sums, ([id, { sum, count }]) => [id, { average: sum / count, count }]));
+      },
+      staleTime: STALE_MS,
+      retry: false,
+    }).data ?? NO_RATINGS
+  );
+}
+
 export function rootCategories(all: CatalogCategory[]): CatalogCategory[] {
   return all
     .filter(

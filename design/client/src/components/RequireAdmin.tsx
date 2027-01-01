@@ -1,45 +1,20 @@
 import { ReactNode } from "react";
-import { Redirect, useLocation } from "wouter";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import AdminLogin from "@/pages/Admin/AdminLogin";
 
-interface RequireAdminProps {
-  children: ReactNode;
-}
-
-export default function RequireAdmin({ children }: RequireAdminProps) {
-  const { status } = useAdminAuth();
-  const [location] = useLocation();
-
-  if (status === "loading") {
+/** Only the Firebase account with the admin role gets in; the database checks the same role. */
+export default function RequireAdmin({ children }: { children: ReactNode }) {
+  const admin = useAdminAuth();
+  if (admin.status === "loading") return <div className="flex min-h-screen items-center justify-center text-stone-600">Opening the admin</div>;
+  if (admin.status === "unauthenticated") return <AdminLogin />;
+  if (admin.status === "not-admin") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <p className="text-slate-400">Checking access…</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-2xl font-bold sm:text-2xl md:text-2xl">This account is not an admin</h1>
+        <p className="text-stone-600">You are signed in as {admin.user?.email}.</p>
+        <button type="button" onClick={() => void admin.logout()} className="h-12 rounded-xl bg-orange-600 px-6 font-semibold text-white hover:bg-orange-700">Use another account</button>
       </div>
     );
   }
-
-  if (status === "unauthenticated") {
-    const next = encodeURIComponent(location || "/admin");
-    return <Redirect to={`/admin/login?from=${next}`} />;
-  }
-
-  if (status === "not-admin") {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-slate-200 gap-4 p-4">
-        <h1 className="text-xl font-semibold">Access denied</h1>
-        <p className="text-slate-400 text-center max-w-md">
-          You are signed in but do not have admin access. Only users with the
-          admin role can use this panel.
-        </p>
-        <a
-          href="/admin/login"
-          className="min-h-11 inline-flex items-center text-sm text-orange-400 hover:underline"
-        >
-          Go to login
-        </a>
-      </div>
-    );
-  }
-
   return <>{children}</>;
 }

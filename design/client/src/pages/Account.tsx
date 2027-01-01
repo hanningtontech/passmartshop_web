@@ -199,9 +199,7 @@ export default function Account() {
                   <Checkbox checked={acceptTerms} onCheckedChange={(v) => setAcceptTerms(Boolean(v))} />
                   <span>
                     I accept the{" "}
-                    <Link href="/terms">
-                      <a className="text-orange-600 hover:underline">Terms &amp; Conditions</a>
-                    </Link>
+                    <Link href="/terms" className="text-orange-600 hover:underline">Terms &amp; Conditions</Link>
                     .
                   </span>
                 </label>
@@ -209,9 +207,7 @@ export default function Account() {
                   <Checkbox checked={acceptPrivacy} onCheckedChange={(v) => setAcceptPrivacy(Boolean(v))} />
                   <span>
                     I accept the{" "}
-                    <Link href="/privacy-policy">
-                      <a className="text-orange-600 hover:underline">Privacy Policy</a>
-                    </Link>
+                    <Link href="/privacy-policy" className="text-orange-600 hover:underline">Privacy Policy</Link>
                     .
                   </span>
                 </label>
@@ -219,9 +215,7 @@ export default function Account() {
                   <Checkbox checked={acceptRefund} onCheckedChange={(v) => setAcceptRefund(Boolean(v))} />
                   <span>
                     I accept the{" "}
-                    <Link href="/refund-policy">
-                      <a className="text-orange-600 hover:underline">Refund Policy</a>
-                    </Link>
+                    <Link href="/refund-policy" className="text-orange-600 hover:underline">Refund Policy</Link>
                     .
                   </span>
                 </label>
@@ -229,9 +223,7 @@ export default function Account() {
                   <Checkbox checked={acceptShipping} onCheckedChange={(v) => setAcceptShipping(Boolean(v))} />
                   <span>
                     I accept the{" "}
-                    <Link href="/shipping-policy">
-                      <a className="text-orange-600 hover:underline">Shipping Policy</a>
-                    </Link>
+                    <Link href="/shipping-policy" className="text-orange-600 hover:underline">Shipping Policy</Link>
                     .
                   </span>
                 </label>
@@ -366,9 +358,7 @@ export default function Account() {
           <div className="mt-6 text-center text-sm text-gray-600">
             <p>
               Prefer to shop without an account?{" "}
-              <Link href="/checkout">
-                <a className="text-orange-600 hover:underline">Continue to checkout as guest</a>
-              </Link>
+              <Link href="/checkout" className="text-orange-600 hover:underline">Continue to checkout as guest</Link>
             </p>
           </div>
         </div>
@@ -382,9 +372,7 @@ export default function Account() {
         <h1 className="text-3xl font-bold mb-6">Create an Account (Optional)</h1>
         <p className="text-gray-700 mb-6">
           You can create an account to save your details for faster checkout next time, or{" "}
-          <Link href="/checkout">
-            <a className="text-orange-600 hover:underline">continue to checkout as a guest</a>
-          </Link>
+          <Link href="/checkout" className="text-orange-600 hover:underline">continue to checkout as a guest</Link>
           .
         </p>
 
@@ -505,9 +493,7 @@ export default function Account() {
                 <Checkbox checked={acceptTerms} onCheckedChange={(v) => setAcceptTerms(Boolean(v))} />
                 <span>
                   I accept the{" "}
-                  <Link href="/terms">
-                    <a className="text-orange-600 hover:underline">Terms &amp; Conditions</a>
-                  </Link>
+                  <Link href="/terms" className="text-orange-600 hover:underline">Terms &amp; Conditions</Link>
                   .
                 </span>
               </label>
@@ -515,9 +501,7 @@ export default function Account() {
                 <Checkbox checked={acceptPrivacy} onCheckedChange={(v) => setAcceptPrivacy(Boolean(v))} />
                 <span>
                   I accept the{" "}
-                  <Link href="/privacy-policy">
-                    <a className="text-orange-600 hover:underline">Privacy Policy</a>
-                  </Link>
+                  <Link href="/privacy-policy" className="text-orange-600 hover:underline">Privacy Policy</Link>
                   .
                 </span>
               </label>
@@ -525,9 +509,7 @@ export default function Account() {
                 <Checkbox checked={acceptRefund} onCheckedChange={(v) => setAcceptRefund(Boolean(v))} />
                 <span>
                   I accept the{" "}
-                  <Link href="/refund-policy">
-                    <a className="text-orange-600 hover:underline">Refund Policy</a>
-                  </Link>
+                  <Link href="/refund-policy" className="text-orange-600 hover:underline">Refund Policy</Link>
                   .
                 </span>
               </label>
@@ -535,9 +517,7 @@ export default function Account() {
                 <Checkbox checked={acceptShipping} onCheckedChange={(v) => setAcceptShipping(Boolean(v))} />
                 <span>
                   I accept the{" "}
-                  <Link href="/shipping-policy">
-                    <a className="text-orange-600 hover:underline">Shipping Policy</a>
-                  </Link>
+                  <Link href="/shipping-policy" className="text-orange-600 hover:underline">Shipping Policy</Link>
                   .
                 </span>
               </label>

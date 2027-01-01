@@ -1,12 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, useEffect, useRef } from 'react'
 import { useLocation, useParams } from 'wouter'
 import { ChevronLeft, X, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import AdminLayout from '@/components/AdminLayout'
 import { toast } from 'sonner'
-import { db, collection, doc, serverTimestamp, storage, isFirebaseConfigured } from '@/lib/firebase'
+import { db, collection, doc, serverTimestamp, isFirebaseConfigured } from '@/lib/firebase'
 import { getDoc, getDocs, addDoc, updateDoc, query, orderBy } from 'firebase/firestore'
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { isB2Configured, uploadFileToB2 } from '@/lib/b2Upload'
 import ReactMarkdown from 'react-markdown'
 
@@ -150,6 +150,7 @@ export interface ProductReview {
 }
 
 export default function ProductForm() {
+  const queryClient = useQueryClient()
   const params = useParams<{ id?: string }>()
   const id = params?.id
   const [, navigate] = useLocation()
@@ -435,9 +436,8 @@ export default function ProductForm() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files?.length) return
-    const useB2 = isB2Configured
-    if (!useB2 && !isFirebaseConfigured) {
-      toast.error('Configure Backblaze B2 (VITE_B2_UPLOAD_API) or Firebase for image uploads')
+    if (!isB2Configured) {
+      toast.error('Picture uploads are not set up')
       e.target.value = ''
       return
     }
@@ -487,20 +487,10 @@ export default function ProductForm() {
 
   const uploadPending = async () => {
     if (!pendingFiles.length) return
-    const useB2 = isB2Configured
-    if (!useB2 && !isFirebaseConfigured) return
+    if (!isB2Configured) return
     setUploading(true)
     try {
-      const uploads = pendingFiles.map((file) =>
-        useB2 ? uploadFileToB2(file) : (async () => {
-          const storageRef = ref(storage, `products/${id ?? 'new'}/${crypto.randomUUID()}-${file.name}`)
-          const task = uploadBytesResumable(storageRef, file)
-          await new Promise<void>((resolve, reject) => {
-            task.on('state_changed', () => {}, reject, () => resolve())
-          })
-          return getDownloadURL(storageRef)
-        })()
-      )
+      const uploads = pendingFiles.map((file) => uploadFileToB2(file))
       const urls = await Promise.all(uploads)
       setFormData((prev) => ({ ...prev, images: [...prev.images, ...urls] }))
       setPendingFiles([])
@@ -566,9 +556,8 @@ export default function ProductForm() {
   const handleVariantFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files?.length || !expandedVariantId) return
-    const useB2 = isB2Configured
-    if (!useB2 && !isFirebaseConfigured) {
-      toast.error('Configure Backblaze B2 (VITE_B2_UPLOAD_API) or Firebase for image uploads')
+    if (!isB2Configured) {
+      toast.error('Picture uploads are not set up')
       e.target.value = ''
       return
     }
@@ -595,30 +584,15 @@ export default function ProductForm() {
 
   const uploadVariantPending = async () => {
     if (!pendingVariantFiles.length || !expandedVariantId) return
-    const useB2 = isB2Configured
-    if (!useB2 && !isFirebaseConfigured) {
-      toast.error('Configure Backblaze B2 (VITE_B2_UPLOAD_API) or Firebase for image uploads')
+    if (!isB2Configured) {
+      toast.error('Picture uploads are not set up')
       return
     }
     const currentVariant = subProducts.find((sp) => sp.id === expandedVariantId)
     if (!currentVariant) return
     setUploading(true)
     try {
-      const uploads = pendingVariantFiles.map((file) =>
-        useB2
-          ? uploadFileToB2(file)
-          : (async () => {
-              const storageRef = ref(
-                storage,
-                `products/${id ?? 'new'}/variants/${expandedVariantId}/${crypto.randomUUID()}-${file.name}`
-              )
-              const task = uploadBytesResumable(storageRef, file)
-              await new Promise<void>((resolve, reject) => {
-                task.on('state_changed', () => {}, reject, () => resolve())
-              })
-              return getDownloadURL(storageRef)
-            })()
-      )
+      const uploads = pendingVariantFiles.map((file) => uploadFileToB2(file))
       const urls = await Promise.all(uploads)
       const existingImages = currentVariant.images ?? []
       updateVariant(expandedVariantId, { images: [...existingImages, ...urls] })
@@ -704,7 +678,7 @@ export default function ProductForm() {
         basePrice: priceNum,
         compareAtPrice: compareAt,
         originalPrice: formData.originalPrice || null,
-        stockCount: formData.stockCount || '0',
+        stockCount: formData.stockCount.trim() || null,
         isNew: formData.isNew,
         featured: formData.featured,
         inStock: formData.inStock,
@@ -737,6 +711,7 @@ export default function ProductForm() {
         clearDraft()
         toast.success('Product created successfully!')
       }
+      await queryClient.invalidateQueries({ queryKey: ['catalog', 'products'] })
       navigate('/admin/products')
     } catch {
       toast.error(isEdit ? 'Failed to update product' : 'Failed to create product')
@@ -745,7 +720,7 @@ export default function ProductForm() {
     }
   }
 
-  const labelClass = 'block text-sm font-medium text-gray-300 mb-2'
+  const labelClass = 'block text-sm font-medium text-stone-700 mb-2'
 
   const discardDraft = () => {
     clearDraft()
@@ -788,7 +763,7 @@ export default function ProductForm() {
   if (loading) {
     return (
       <AdminLayout>
-        <div className="text-gray-400">Loading...</div>
+        <div className="text-stone-600">Loading...</div>
       </AdminLayout>
     )
   }
@@ -802,35 +777,35 @@ export default function ProductForm() {
             variant="ghost"
             size="sm"
             onClick={() => navigate('/admin/products')}
-            className="text-gray-400 hover:text-white hover:bg-gray-800/50"
+            className="text-stone-600 hover:text-stone-900 hover:bg-white"
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">
+            <h1 className="text-3xl font-bold text-stone-900 tracking-tight">
               {isEdit ? 'Edit Product' : 'Add New Product'}
             </h1>
-            <p className="mt-1 text-gray-400">
+            <p className="mt-1 text-stone-600">
               {isEdit ? 'Update product' : 'Create a new product with variants'}
             </p>
           </div>
         </div>
 
         {!isEdit && isDraftRestored && (
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-amber-600/50 bg-amber-900/20 px-4 py-3 text-amber-200">
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-amber-600/50 bg-amber-900/20 px-4 py-3 text-amber-900">
             <p className="text-sm">
               You&apos;re editing a saved draft. Changes are auto-saved when you leave this page. Create the product when ready, or discard to start over.
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={discardDraft} className="border-amber-600 text-amber-200 hover:bg-amber-900/40 shrink-0">
+            <Button type="button" variant="outline" size="sm" onClick={discardDraft} className="border-amber-600 text-amber-900 hover:bg-amber-900/40 shrink-0">
               Discard draft
             </Button>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6 pb-24 md:pb-0">
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Basic Information</h2>
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">Basic Information</h2>
             <div>
               <label className={labelClass}>Product Name *</label>
               <input
@@ -849,13 +824,13 @@ export default function ProductForm() {
                   name="hasVariants"
                   checked={formData.hasVariants}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
+                  className="w-4 h-4 rounded border-gray-500 bg-stone-100 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
                 />
-                <span className="text-gray-300">This product has variants (description, price, stock & images are per variant)</span>
+                <span className="text-stone-700">This product has variants (description, price, stock & images are per variant)</span>
               </label>
             </div>
             {formData.hasVariants && (
-              <p className="text-sm text-amber-300">
+              <p className="text-sm text-amber-900">
                 With variants on: product description, price/stock, and product images are hidden here. Set them per variant in the <strong>Product Variants</strong> section below.
               </p>
             )}
@@ -863,8 +838,8 @@ export default function ProductForm() {
             <>
             <div>
               <label className={labelClass}>Description</label>
-              <p className="text-xs text-gray-500 mb-2">
-                Use Markdown for lists and structure: <strong>**bold**</strong>, <code className="bg-gray-700 px-1 rounded">## Heading</code>, <code className="bg-gray-700 px-1 rounded">- bullet</code>. Put a blank line between paragraphs.
+              <p className="text-xs text-stone-500 mb-2">
+                Use Markdown for lists and structure: <strong>**bold**</strong>, <code className="bg-stone-100 px-1 rounded">## Heading</code>, <code className="bg-stone-100 px-1 rounded">- bullet</code>. Put a blank line between paragraphs.
               </p>
               <textarea
                 name="description"
@@ -875,9 +850,9 @@ export default function ProductForm() {
                 className="admin-input font-mono text-sm"
               />
               {formData.description.trim() && (
-                <div className="mt-3 rounded-lg border border-gray-600 bg-gray-900/50 p-4">
-                  <p className="text-xs font-medium text-gray-500 mb-2">Preview (how it can look on the store)</p>
-                  <div className="description-preview text-gray-300 text-sm space-y-2 [&_h2]:text-white [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-1 [&_h2:first-child]:mt-0 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:font-semibold [&_strong]:text-white">
+                <div className="mt-3 rounded-lg border border-stone-300 bg-white p-4">
+                  <p className="text-xs font-medium text-stone-500 mb-2">Preview (how it can look on the store)</p>
+                  <div className="description-preview text-stone-700 text-sm space-y-2 [&_h2]:text-stone-900 [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-1 [&_h2:first-child]:mt-0 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:font-semibold [&_strong]:text-stone-900">
                     <ReactMarkdown>{formData.description}</ReactMarkdown>
                   </div>
                 </div>
@@ -897,7 +872,7 @@ export default function ProductForm() {
             </>
             )}
             <div className="space-y-4">
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-stone-600">
                 Products appear under the main category in the shop. The full category path is used for sorting and search.
               </p>
               <div>
@@ -948,14 +923,14 @@ export default function ProductForm() {
                 placeholder="e.g. wireless, bluetooth, portable"
                 className="admin-input"
               />
-              <p className="text-xs text-gray-500 mt-1">Comma-separated. Used with category names for search on the store.</p>
+              <p className="text-xs text-stone-500 mt-1">Comma-separated. Used with category names for search on the store.</p>
             </div>
           </div>
 
           {!formData.hasVariants && (
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Pricing & Stock</h2>
-            <p className="text-xs text-gray-400">Pricing & stock apply to this whole product.</p>
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">Pricing & Stock</h2>
+            <p className="text-xs text-stone-600">Pricing & stock apply to this whole product.</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className={labelClass}>Price (KSh) *</label>
@@ -1000,9 +975,9 @@ export default function ProductForm() {
                   name="isNew"
                   checked={formData.isNew}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
+                  className="w-4 h-4 rounded border-gray-500 bg-stone-100 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
                 />
-                <span className="text-gray-300">Mark as New</span>
+                <span className="text-stone-700">Mark as New</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -1010,9 +985,9 @@ export default function ProductForm() {
                   name="featured"
                   checked={formData.featured}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
+                  className="w-4 h-4 rounded border-gray-500 bg-stone-100 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
                 />
-                <span className="text-gray-300">Featured Product</span>
+                <span className="text-stone-700">Featured Product</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -1020,31 +995,20 @@ export default function ProductForm() {
                   name="inStock"
                   checked={formData.inStock}
                   onChange={handleInputChange}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
+                  className="w-4 h-4 rounded border-gray-500 bg-stone-100 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
                 />
-                <span className="text-gray-300">In Stock</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="localStock"
-                  checked={formData.localStock}
-                  onChange={handleInputChange}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0"
-                />
-                <span className="text-gray-300">Local stock</span>
+                <span className="text-stone-700">In Stock</span>
               </label>
             </div>
-            <p className="text-xs text-gray-500">Local stock = green “Local Stock” badge in shop; unchecked = “Ships from Overseas”.</p>
           </div>
           )}
 
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Flash sale & social proof</h2>
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">Flash sale</h2>
             <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" name="flashSale" checked={formData.flashSale} onChange={handleInputChange} className="w-4 h-4 rounded border-gray-500 bg-gray-700 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0" />
-                <span className="text-gray-300">On flash sale</span>
+                <input type="checkbox" name="flashSale" checked={formData.flashSale} onChange={handleInputChange} className="w-4 h-4 rounded border-gray-500 bg-stone-100 accent-orange-500 focus:ring-2 focus:ring-orange-500 focus:ring-offset-0" />
+                <span className="text-stone-700">On flash sale</span>
               </label>
             </div>
             {formData.flashSale && (
@@ -1057,35 +1021,25 @@ export default function ProductForm() {
               <div>
                 <label className={labelClass}>Flash sale starts</label>
                 <input type="datetime-local" name="flashSaleStartsAt" value={formData.flashSaleStartsAt} onChange={handleInputChange} className="admin-input w-full" />
-                <p className="text-xs text-gray-500 mt-1">Optional. When &quot;On flash sale&quot; is checked, sale is active from this time.</p>
+                <p className="text-xs text-stone-500 mt-1">Optional. When &quot;On flash sale&quot; is checked, sale is active from this time.</p>
               </div>
               <div>
                 <label className={labelClass}>Flash sale ends</label>
                 <input type="datetime-local" name="flashSaleEndsAt" value={formData.flashSaleEndsAt} onChange={handleInputChange} className="admin-input w-full" />
-                <p className="text-xs text-gray-500 mt-1">Optional. When &quot;On flash sale&quot; is checked, sale ends at this time (storefront can show countdown).</p>
+                <p className="text-xs text-stone-500 mt-1">Optional. When &quot;On flash sale&quot; is checked, sale ends at this time (storefront can show countdown).</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className={labelClass}>Rating (0–5)</label>
-                <input type="number" name="rating" value={formData.rating} onChange={handleInputChange} placeholder="0" min={0} max={5} step="0.1" className="admin-input" />
-              </div>
-              <div>
-                <label className={labelClass}>Review count</label>
-                <input type="number" name="reviewCount" value={formData.reviewCount} onChange={handleInputChange} placeholder="0" min={0} className="admin-input" />
-              </div>
-              <div>
-                <label className={labelClass}>Sold count</label>
-                <input type="number" name="soldCount" value={formData.soldCount} onChange={handleInputChange} placeholder="0" min={0} className="admin-input" />
-              </div>
+            <div>
+              <label className={labelClass}>Sold so far (optional)</label>
+              <input type="number" name="soldCount" value={formData.soldCount} onChange={handleInputChange} placeholder="0" min={0} className="admin-input" />
+              <p className="mt-1 text-xs text-stone-500">Not shown to customers. Puts the product higher in Best sellers.</p>
             </div>
-            <p className="text-xs text-gray-500">Optional. Shown on product cards and detail (stars, “X sold”, etc.).</p>
           </div>
 
           {!formData.hasVariants && (
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Product Images</h2>
-            <p className="text-sm text-gray-400">
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">Product Images</h2>
+            <p className="text-sm text-stone-600">
               Up to {MAX_IMAGES} images per product. Drag to reorder — the <strong>first image</strong> is used as the thumbnail in the shop.
             </p>
             <div className="flex gap-2">
@@ -1108,7 +1062,7 @@ export default function ProductForm() {
             </div>
             <div>
               <label className={labelClass}>
-                Select images {isB2Configured && <span className="text-orange-400">(Backblaze B2)</span>}
+                Select images {isB2Configured && <span className="text-orange-700">(Backblaze B2)</span>}
               </label>
               <input
                 type="file"
@@ -1116,15 +1070,15 @@ export default function ProductForm() {
                 accept="image/*"
                 onChange={handleFileSelect}
                 disabled={!canAddMore}
-                className="block w-full text-sm text-gray-400 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-white file:cursor-pointer disabled:opacity-50"
+                className="block w-full text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-white file:cursor-pointer disabled:opacity-50"
               />
               {!canAddMore && (
-                <p className="text-sm text-amber-400 mt-1">Maximum {MAX_IMAGES} images reached. Remove one to add more.</p>
+                <p className="text-sm text-amber-800 mt-1">Maximum {MAX_IMAGES} images reached. Remove one to add more.</p>
               )}
             </div>
             {pendingFiles.length > 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-300">Selected ({pendingFiles.length}) — drag to reorder (first = thumbnail), then click Upload</p>
+                <p className="text-sm font-medium text-stone-700">Selected ({pendingFiles.length}) — drag to reorder (first = thumbnail), then click Upload</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {pendingFiles.map((file, idx) => (
                     <div
@@ -1136,7 +1090,7 @@ export default function ProductForm() {
                       onDragEnd={handlePendingDragEnd}
                       className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 transition-shadow ${draggedPendingIndex === idx ? 'border-orange-500 shadow-lg ring-2 ring-orange-500/50 opacity-80' : 'border-orange-600/50 hover:border-orange-500/70'}`}
                     >
-                      <span className="absolute top-2 left-2 z-10 bg-gray-900/90 text-gray-300 text-xs font-medium px-2 py-0.5 rounded">
+                      <span className="absolute top-2 left-2 z-10 bg-white text-stone-700 text-xs font-medium px-2 py-0.5 rounded">
                         {idx + 1}
                       </span>
                       {idx === 0 && (
@@ -1146,9 +1100,9 @@ export default function ProductForm() {
                       )}
                       <img src={pendingPreviewUrls[idx] ?? ''} alt="" className="w-full h-32 object-cover rounded-lg pointer-events-none" draggable={false} />
                       <button type="button" onClick={() => removePending(idx)} className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition z-10" title="Remove">
-                        <X className="h-4 w-4 text-white" />
+                        <X className="h-4 w-4 text-stone-900" />
                       </button>
-                      <p className="text-xs text-gray-500 truncate mt-1">{file.name}</p>
+                      <p className="text-xs text-stone-500 truncate mt-1">{file.name}</p>
                     </div>
                   ))}
                 </div>
@@ -1156,7 +1110,7 @@ export default function ProductForm() {
                   <Button type="button" onClick={() => void uploadPending()} disabled={uploading} className="bg-orange-600 hover:bg-orange-700 text-white">
                     {uploading ? 'Uploading...' : `Upload ${pendingFiles.length} image${pendingFiles.length === 1 ? '' : 's'}`}
                   </Button>
-                  <Button type="button" onClick={() => setPendingFiles([])} variant="outline" className="border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white">
+                  <Button type="button" onClick={() => setPendingFiles([])} variant="outline" className="border-stone-300 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
                     Cancel all
                   </Button>
                 </div>
@@ -1164,7 +1118,7 @@ export default function ProductForm() {
             )}
             {formData.images.length > 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-300">Uploaded images ({formData.images.length}) — drag to reorder (first = thumbnail)</p>
+                <p className="text-sm font-medium text-stone-700">Uploaded images ({formData.images.length}) — drag to reorder (first = thumbnail)</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {formData.images.map((img, idx) => (
                     <div
@@ -1174,9 +1128,9 @@ export default function ProductForm() {
                       onDragOver={handleImageDragOver}
                       onDrop={(e) => handleImageDrop(e, idx)}
                       onDragEnd={handleImageDragEnd}
-                      className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 transition-shadow ${draggedImageIndex === idx ? 'border-orange-500 shadow-lg ring-2 ring-orange-500/50 opacity-80' : 'border-gray-700 hover:border-gray-600'}`}
+                      className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 transition-shadow ${draggedImageIndex === idx ? 'border-orange-500 shadow-lg ring-2 ring-orange-500/50 opacity-80' : 'border-stone-200 hover:border-stone-300'}`}
                     >
-                      <span className="absolute top-2 left-2 z-10 bg-gray-900/90 text-gray-300 text-xs font-medium px-2 py-0.5 rounded">
+                      <span className="absolute top-2 left-2 z-10 bg-white text-stone-700 text-xs font-medium px-2 py-0.5 rounded">
                         {idx + 1}
                       </span>
                       {idx === 0 && (
@@ -1186,7 +1140,7 @@ export default function ProductForm() {
                       )}
                       <img src={img} alt="" className="w-full h-32 object-cover rounded-lg pointer-events-none" draggable={false} />
                       <button type="button" onClick={() => handleRemoveImage(idx)} className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition z-10" title="Remove">
-                        <X className="h-4 w-4 text-white" />
+                        <X className="h-4 w-4 text-stone-900" />
                       </button>
                     </div>
                   ))}
@@ -1196,12 +1150,12 @@ export default function ProductForm() {
           </div>
           )}
 
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Specifications & reviews</h2>
-            <p className="text-sm text-gray-400">Optional. Shown in product detail tabs.</p>
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">Specifications & reviews</h2>
+            <p className="text-sm text-stone-600">Optional. Shown in product detail tabs.</p>
             <div>
-              <p className="text-sm font-medium text-gray-300 mb-2">Specifications (key-value)</p>
-              <p className="text-xs text-gray-500 mb-2">
+              <p className="text-sm font-medium text-stone-700 mb-2">Specifications (key-value)</p>
+              <p className="text-xs text-stone-500 mb-2">
                 Paste a markdown table (e.g. from a doc) with columns like Feature | Details — then click &quot;Fill from table&quot; to auto-fill the fields below.
               </p>
               <div className="flex gap-2 flex-wrap items-start mb-3">
@@ -1232,24 +1186,24 @@ export default function ProductForm() {
                       className="admin-input flex-1 min-w-32"
                     />
                     <button type="button" onClick={() => removeSpec(idx)} className="p-2 hover:bg-red-500/20 rounded-lg transition" title="Remove">
-                      <X className="h-4 w-4 text-red-400" />
+                      <X className="h-4 w-4 text-red-700" />
                     </button>
                   </div>
                 ))}
               </div>
-              <Button type="button" onClick={addSpec} variant="outline" size="sm" className="mt-2 border-gray-600 text-gray-300 hover:bg-gray-700">
+              <Button type="button" onClick={addSpec} variant="outline" size="sm" className="mt-2 border-stone-300 text-stone-700 hover:bg-stone-100">
                 <Plus className="h-4 w-4 mr-2" />
                 Add specification
               </Button>
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-300 mb-2">Reviews</p>
+              <p className="text-sm font-medium text-stone-700 mb-2">Reviews</p>
               <div className="space-y-3">
                 {formData.reviews.map((rev, idx) => (
-                  <div key={idx} className="bg-gray-700/50 rounded-lg p-4 space-y-2">
+                  <div key={idx} className="bg-stone-100 rounded-lg p-4 space-y-2">
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-gray-500">Review {idx + 1}</span>
-                      <button type="button" onClick={() => removeReview(idx)} className="p-1 hover:bg-red-500/20 rounded"><X className="h-4 w-4 text-red-400" /></button>
+                      <span className="text-xs text-stone-500">Review {idx + 1}</span>
+                      <button type="button" onClick={() => removeReview(idx)} className="p-1 hover:bg-red-500/20 rounded"><X className="h-4 w-4 text-red-700" /></button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       <input value={rev.author} onChange={(e) => updateReview(idx, 'author', e.target.value)} placeholder="Author" className="admin-input" />
@@ -1260,23 +1214,23 @@ export default function ProductForm() {
                   </div>
                 ))}
               </div>
-              <Button type="button" onClick={addReview} variant="outline" size="sm" className="mt-2 border-gray-600 text-gray-300 hover:bg-gray-700">
+              <Button type="button" onClick={addReview} variant="outline" size="sm" className="mt-2 border-stone-300 text-stone-700 hover:bg-stone-100">
                 <Plus className="h-4 w-4 mr-2" />
                 Add review
               </Button>
             </div>
           </div>
 
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-            <h2 className="text-lg font-semibold text-white">
+          <div className="bg-white rounded-lg p-6 border border-stone-200 space-y-4">
+            <h2 className="text-lg font-semibold text-stone-900">
               {formData.hasVariants ? 'Product Variants' : 'Product Variants (Optional)'}
             </h2>
             {formData.hasVariants ? (
-              <p className="text-sm text-amber-300">
-                With variants on, <strong>description</strong>, <strong>price</strong>, <strong>stock</strong> and <strong>images</strong> are taken from each variant below. The shop and Firebase use <code className="bg-gray-700 px-1 rounded">hasVariants</code> and <code className="bg-gray-700 px-1 rounded">subProducts</code> for smooth integration.
+              <p className="text-sm text-amber-900">
+                With variants on, <strong>description</strong>, <strong>price</strong>, <strong>stock</strong> and <strong>images</strong> are taken from each variant below. The shop and Firebase use <code className="bg-stone-100 px-1 rounded">hasVariants</code> and <code className="bg-stone-100 px-1 rounded">subProducts</code> for smooth integration.
               </p>
             ) : (
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-stone-600">
                 Each variant can have its own images and description. On the storefront, when a customer clicks a variant, show that variant&apos;s images and specs (price, stock, description).
               </p>
             )}
@@ -1287,18 +1241,18 @@ export default function ProductForm() {
               <input type="number" value={newSubProduct.compareAtPrice ?? ''} onChange={(e) => setNewSubProduct((p) => ({ ...p, compareAtPrice: e.target.value }))} placeholder="Compare at price" step="0.01" className="admin-input" />
               <input type="number" value={newSubProduct.stockCount} onChange={(e) => setNewSubProduct((p) => ({ ...p, stockCount: e.target.value }))} placeholder="Stock" className="admin-input" />
             </div>
-            <Button type="button" onClick={handleAddSubProduct} variant="outline" className="border-gray-600 text-gray-300 hover:bg-gray-800">
+            <Button type="button" onClick={handleAddSubProduct} variant="outline" className="border-stone-300 text-stone-700 hover:bg-white">
               <Plus className="h-4 w-4 mr-2" />
               Add Variant
             </Button>
             {subProducts.length > 0 && (
               <div className="space-y-3">
                 {subProducts.map((sp) => (
-                  <div key={sp.id} className="bg-gray-700 rounded-lg border border-gray-600 overflow-hidden">
+                  <div key={sp.id} className="bg-stone-100 rounded-lg border border-stone-300 overflow-hidden">
                     <div className="flex items-center justify-between p-3 flex-wrap gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="text-white font-medium">{sp.name}</p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-stone-900 font-medium">{sp.name}</p>
+                        <p className="text-sm text-stone-500">
                           SKU: {sp.sku} | KSh {sp.price || '0'}
                           {sp.compareAtPrice && <> (compare at {sp.compareAtPrice})</>} | Stock: {sp.stockCount}
                         </p>
@@ -1308,7 +1262,7 @@ export default function ProductForm() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="border-gray-600 text-gray-300 hover:bg-gray-600"
+                          className="border-stone-300 text-stone-700 hover:bg-stone-200"
                           onClick={() => {
                             setExpandedVariantId((prev) => (prev === sp.id ? null : sp.id))
                             if (expandedVariantId !== sp.id) {
@@ -1321,14 +1275,14 @@ export default function ProductForm() {
                           {expandedVariantId === sp.id ? 'Hide images & description' : 'Images & description'}
                         </Button>
                         <button type="button" onClick={() => handleRemoveSubProduct(sp.id)} className="p-2 hover:bg-red-500/20 rounded-lg transition" title="Remove variant">
-                          <X className="h-4 w-4 text-red-400" />
+                          <X className="h-4 w-4 text-red-700" />
                         </button>
                       </div>
                     </div>
                     {expandedVariantId === sp.id && (
-                      <div className="border-t border-gray-600 p-4 space-y-4 bg-gray-800/50">
+                      <div className="border-t border-stone-300 p-4 space-y-4 bg-white">
                         <div className="space-y-3">
-                          <p className="text-sm font-medium text-gray-300">Edit variant details</p>
+                          <p className="text-sm font-medium text-stone-700">Edit variant details</p>
                           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                             <input
                               value={sp.name}
@@ -1368,7 +1322,7 @@ export default function ProductForm() {
                           </div>
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-300 mb-2">Variant images (up to {MAX_VARIANT_IMAGES}) — shown when this variant is selected on the store</p>
+                          <p className="text-sm font-medium text-stone-700 mb-2">Variant images (up to {MAX_VARIANT_IMAGES}) — shown when this variant is selected on the store</p>
                           <div className="flex gap-2 flex-wrap items-center">
                             <input
                               type="text"
@@ -1384,7 +1338,7 @@ export default function ProductForm() {
                           </div>
                           <div className="mt-3 space-y-2">
                             <label className={labelClass}>
-                              Select images {isB2Configured && <span className="text-orange-400">(Backblaze B2)</span>}
+                              Select images {isB2Configured && <span className="text-orange-700">(Backblaze B2)</span>}
                             </label>
                             <input
                               type="file"
@@ -1392,17 +1346,17 @@ export default function ProductForm() {
                               accept="image/*"
                               onChange={handleVariantFileSelect}
                               disabled={!canAddMoreVariantImages}
-                              className="block w-full text-sm text-gray-400 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-white file:cursor-pointer disabled:opacity-50"
+                              className="block w-full text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-white file:cursor-pointer disabled:opacity-50"
                             />
                             {pendingVariantFiles.length > 0 && (
                               <div className="space-y-2">
-                                <p className="text-sm font-medium text-gray-300">
+                                <p className="text-sm font-medium text-stone-700">
                                   Selected ({pendingVariantFiles.length}) — first image will usually appear first for this variant.
                                 </p>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                   {pendingVariantFiles.map((file, idx) => (
                                     <div key={`variant-pending-${sp.id}-${idx}-${file.name}-${file.lastModified}`} className="relative group rounded-lg border-2 border-orange-600/50 hover:border-orange-500/70 transition-shadow">
-                                      <span className="absolute top-2 left-2 z-10 bg-gray-900/90 text-gray-300 text-xs font-medium px-2 py-0.5 rounded">
+                                      <span className="absolute top-2 left-2 z-10 bg-white text-stone-700 text-xs font-medium px-2 py-0.5 rounded">
                                         {idx + 1}
                                       </span>
                                       <img
@@ -1416,9 +1370,9 @@ export default function ProductForm() {
                                         className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition z-10"
                                         title="Remove"
                                       >
-                                        <X className="h-4 w-4 text-white" />
+                                        <X className="h-4 w-4 text-stone-900" />
                                       </button>
-                                      <p className="text-xs text-gray-500 truncate mt-1 px-1">{file.name}</p>
+                                      <p className="text-xs text-stone-500 truncate mt-1 px-1">{file.name}</p>
                                     </div>
                                   ))}
                                 </div>
@@ -1437,7 +1391,7 @@ export default function ProductForm() {
                                     type="button"
                                     onClick={() => setPendingVariantFiles([])}
                                     variant="outline"
-                                    className="border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white"
+                                    className="border-stone-300 text-stone-700 hover:bg-stone-100 hover:text-stone-900"
                                   >
                                     Cancel all
                                   </Button>
@@ -1448,10 +1402,10 @@ export default function ProductForm() {
                           {(sp.images?.length ?? 0) > 0 && (
                             <div className="mt-3 flex flex-wrap gap-2">
                               {(sp.images ?? []).map((img, idx) => (
-                                <div key={img} className="relative group w-24 h-24 rounded border border-gray-600 overflow-hidden">
+                                <div key={img} className="relative group w-24 h-24 rounded border border-stone-300 overflow-hidden">
                                   <img src={img} alt="" className="w-full h-full object-cover" />
                                   <button type="button" onClick={() => removeVariantImage(sp.id, idx)} className="absolute inset-0 bg-red-500/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                                    <X className="h-6 w-6 text-white" />
+                                    <X className="h-6 w-6 text-stone-900" />
                                   </button>
                                 </div>
                               ))}
@@ -1459,7 +1413,7 @@ export default function ProductForm() {
                           )}
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Variant description (optional) — Markdown supported; shown when this variant is selected</label>
+                          <label className="block text-sm font-medium text-stone-700 mb-2">Variant description (optional) — Markdown supported; shown when this variant is selected</label>
                           <textarea
                             value={sp.description ?? ''}
                             onChange={(e) => updateVariant(sp.id, { description: e.target.value })}
@@ -1468,9 +1422,9 @@ export default function ProductForm() {
                             className="admin-input font-mono text-sm w-full"
                           />
                           {(sp.description ?? '').trim() && (
-                            <div className="mt-2 rounded border border-gray-600 bg-gray-900/50 p-3">
-                              <p className="text-xs text-gray-500 mb-1">Preview</p>
-                              <div className="description-preview text-gray-300 text-sm [&_h2]:text-white [&_strong]:text-white">
+                            <div className="mt-2 rounded border border-stone-300 bg-white p-3">
+                              <p className="text-xs text-stone-500 mb-1">Preview</p>
+                              <div className="description-preview text-stone-700 text-sm [&_h2]:text-stone-900 [&_strong]:text-stone-900">
                                 <ReactMarkdown>{sp.description}</ReactMarkdown>
                               </div>
                             </div>
@@ -1485,10 +1439,10 @@ export default function ProductForm() {
           </div>
 
           <div
-            className="fixed md:static bottom-0 inset-x-0 z-20 flex flex-col-reverse sm:flex-row gap-3 p-4 md:p-0 bg-slate-950/95 md:bg-transparent border-t md:border-0 border-slate-800"
+            className="fixed md:static bottom-0 inset-x-0 z-20 flex flex-col-reverse sm:flex-row gap-3 p-4 md:p-0 bg-stone-50 md:bg-transparent border-t md:border-0 border-stone-200"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
-            <Button type="button" onClick={() => navigate('/admin/products')} variant="outline" className="flex-1 min-h-11 border-slate-600 text-slate-300 hover:bg-slate-800">
+            <Button type="button" onClick={() => navigate('/admin/products')} variant="outline" className="flex-1 min-h-11 border-stone-300 text-stone-700 hover:bg-white">
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !isFirebaseConfigured} className="flex-1 min-h-11 bg-orange-600 hover:bg-orange-700 text-white">

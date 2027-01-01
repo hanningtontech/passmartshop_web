@@ -1,255 +1,55 @@
-import { Mail, Phone, MapPin, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
-import { toast } from "sonner";
+import { FormEvent, useEffect, useState } from "react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import WhatsAppIcon from "@/components/store/WhatsAppIcon";
+import { SITE_URL, STORE_ADDRESS } from "@/config/site";
+import { useStore } from "@/contexts/SettingsContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import {
-  SITE_URL,
-  STORE_ADDRESS,
-  STORE_EMAIL,
-  STORE_PHONE,
-  STORE_PHONE_E164,
-} from "@/config/site";
+import { whatsappLink } from "@/lib/storeSettings";
 
 export default function Contact() {
-  usePageMeta({
-    title: "Contact Us",
-    description:
-      "Visit Passmartshop at KG Shopping Mall, Opposite Mwariro Market, Kariokor, Nairobi. Customer support, orders, and enquiries.",
-    canonicalPath: "/contact",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { settings: { shop } } = useStore();
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  usePageMeta({ title: "Contact Us", description: `Call, WhatsApp or visit ${shop.name}: ${shop.address}.`, canonicalPath: "/contact" });
 
   useEffect(() => {
-    const id = "passmartshop-localbusiness-jsonld";
-    let el = document.getElementById(id) as HTMLScriptElement | null;
-    if (!el) {
-      el = document.createElement("script");
-      el.id = id;
-      el.type = "application/ld+json";
-      document.head.appendChild(el);
-    }
-    el.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "LocalBusiness",
-      name: "Passmartshop",
-      url: SITE_URL.replace(/\/$/, ""),
-      telephone: STORE_PHONE_E164,
-      email: STORE_EMAIL,
-      image: `${SITE_URL.replace(/\/$/, "")}/og-default.jpg`,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: STORE_ADDRESS.streetAddress,
-        addressLocality: STORE_ADDRESS.addressLocality,
-        addressRegion: STORE_ADDRESS.addressRegion,
-        addressCountry: STORE_ADDRESS.addressCountry,
-      },
-      areaServed: ["Nairobi", "Thika", "Kenya"],
-    });
-    return () => {
-      el?.remove();
-    };
-  }, []);
+    const base = SITE_URL.replace(/\/$/, "");
+    const { display: _display, ...address } = STORE_ADDRESS;
+    const el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "LocalBusiness", name: shop.name, url: base, telephone: shop.phone, email: shop.email, image: `${base}/og-default.jpg`, address: { "@type": "PostalAddress", ...address }, areaServed: ["Nairobi", "Thika", "Kenya"] });
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [shop]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-
-    // Simulate form submission
-    setTimeout(() => {
-      toast.success("Thank you for your message! We'll get back to you soon.");
-      e.currentTarget.reset();
-      setIsSubmitting(false);
-    }, 1000);
+    window.open(whatsappLink(shop, `Hello ${shop.name}${name.trim() ? `, this is ${name.trim()}` : ""}.\n${text.trim()}`), "_blank", "noopener");
   };
-
+  const row = "flex min-h-14 items-center gap-4 px-5 py-4";
+  const icon = "h-5 w-5 shrink-0 text-orange-600";
+  const field = "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base font-normal outline-none focus:border-orange-500";
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white py-16">
-        <div className="container mx-auto px-4">
-          <h1 className="text-5xl font-bold mb-4">Contact Us</h1>
-          <p className="text-xl text-gray-300">
-            We'd love to hear from you. Get in touch with us today.
-          </p>
+    <div className="container py-6 md:py-12">
+      <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 sm:text-3xl md:text-5xl">Contact us</h1>
+      <div className="mt-6 grid gap-6 md:mt-9 md:grid-cols-2 md:gap-10">
+        <div>
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-3xl border border-stone-200 bg-white text-stone-900">
+            <li><a href={`tel:${shop.phone.replace(/\s/g, "")}`} className={`${row} hover:bg-orange-50`}><Phone className={icon} /><b>{shop.phone}</b></a></li>
+            <li><a href={whatsappLink(shop, `Hello ${shop.name}, `)} target="_blank" rel="noopener" className={`${row} hover:bg-orange-50`}><WhatsAppIcon className={icon} /><b>WhatsApp</b></a></li>
+            {shop.email && <li><a href={`mailto:${shop.email}`} className={`${row} break-all hover:bg-orange-50`}><Mail className={icon} />{shop.email}</a></li>}
+            <li className={row}><MapPin className={icon} />{shop.address}</li>
+            {shop.hours && <li className={row}><Clock className={icon} />{shop.hours}</li>}
+          </ul>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`} target="_blank" rel="noopener" className="mt-4 inline-flex h-12 items-center rounded-xl border border-stone-300 px-5 text-sm font-semibold text-stone-800 hover:border-orange-500">Open in Google Maps</a>
         </div>
+        <form onSubmit={send} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-5 md:p-7">
+          <h2 className="text-xl font-bold sm:text-xl md:text-2xl">Write to us</h2>
+          <label className="block text-sm font-semibold">Your name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={`${field} h-12`} /></label>
+          <label className="block text-sm font-semibold">Message<textarea value={text} onChange={(e) => setText(e.target.value)} required rows={5} className={`${field} py-3`} /></label>
+          <button className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-700 font-semibold text-white hover:bg-green-800"><WhatsAppIcon />Send on WhatsApp</button>
+        </form>
       </div>
-
-      <div className="container mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          {/* Contact Information */}
-          <div className="lg:col-span-1">
-            <div className="space-y-8">
-              {/* Email */}
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <Mail className="h-8 w-8 text-orange-500" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1">Email</h3>
-                  <p className="text-gray-600">{STORE_EMAIL}</p>
-                  <p className="text-gray-600">info@passmartshop.com</p>
-                </div>
-              </div>
-
-              {/* Phone */}
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <Phone className="h-8 w-8 text-orange-500" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1">Phone</h3>
-                  <p className="text-gray-600">{STORE_PHONE}</p>
-                  <p className="text-gray-600">WhatsApp: {STORE_PHONE_E164}</p>
-                </div>
-              </div>
-
-              {/* Address */}
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <MapPin className="h-8 w-8 text-orange-500" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1">Store Location</h3>
-                  <p className="text-gray-600">{STORE_ADDRESS.display}</p>
-                  <p className="text-gray-600 mt-2">
-                    Countrywide deliveries with a special focus on Nairobi and Thika.
-                  </p>
-                </div>
-              </div>
-
-              {/* Hours */}
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <Clock className="h-8 w-8 text-orange-500" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1">Business Hours</h3>
-                  <p className="text-gray-600">
-                    Monday - Friday: 9:00 AM - 6:00 PM
-                    <br />
-                    Saturday: 10:00 AM - 4:00 PM
-                    <br />
-                    Sunday: Closed
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Contact Form */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-sm p-8">
-              <h2 className="text-3xl font-bold mb-8">Send us a Message</h2>
-
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block font-semibold mb-2">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      placeholder="John Doe"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-2">Email *</label>
-                    <input
-                      type="email"
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      placeholder="john@example.com"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-2">Phone</label>
-                  <input
-                    type="tel"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="+254 700 000 000"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-2">Subject *</label>
-                  <input
-                    type="text"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="How can we help?"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-2">Message *</label>
-                  <textarea
-                    required
-                    rows={6}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="Please tell us more about your inquiry..."
-                  />
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="privacy"
-                    required
-                    className="mt-1"
-                  />
-                  <label htmlFor="privacy" className="text-sm text-gray-600">
-                    I agree to the privacy policy and terms of service
-                  </label>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 text-lg"
-                >
-                  {isSubmitting ? "Sending..." : "Send Message"}
-                </Button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* FAQ Section */}
-      <section className="py-16 bg-slate-50">
-        <div className="container mx-auto px-4">
-          <h2 className="text-4xl font-bold mb-12 text-center">Frequently Asked Questions</h2>
-
-          <div className="max-w-3xl mx-auto space-y-6">
-            {[
-              {
-                q: "What is your return policy?",
-                a: "We offer a 30-day money-back guarantee on all products. If you're not satisfied, simply contact us for a return authorization.",
-              },
-              {
-                q: "How long does shipping take?",
-                a: "Standard shipping takes 3-5 business days. Express shipping is available for 1-2 day delivery.",
-              },
-              {
-                q: "Do you offer international shipping?",
-                a: "Currently, we ship within Kenya. We're working on expanding to other countries soon.",
-              },
-              {
-                q: "How can I track my order?",
-                a: "You'll receive a tracking number via email once your order ships. You can use it to track your package in real-time.",
-              },
-            ].map((faq, idx) => (
-              <div key={idx} className="bg-white p-6 rounded-lg shadow-sm">
-                <h3 className="font-bold text-lg mb-2">{faq.q}</h3>
-                <p className="text-gray-600">{faq.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
